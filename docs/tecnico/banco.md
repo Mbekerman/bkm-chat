@@ -44,6 +44,7 @@ Migration `20261202000200_chat.sql`. Toda escrita passa por funções `security 
 | `mensagens` | `texto` (nulo depois de apagada), `resposta_a` (citação), `fio_id` (resposta em fio), `editado_em`, `apagado_em` |
 | `versoes` | Texto anterior de cada edição e o texto apagado; só o autor lê |
 | `mencoes` | Quem foi marcado em cada mensagem (só membros da conversa) |
+| `fios_lidos` | Marca de lido de cada pessoa em cada thread (`fio_id`, `lido_ate`), separada da da conversa; sem acesso direto, só pelas funções |
 
 | Função | O quê |
 | --- | --- |
@@ -55,8 +56,10 @@ Migration `20261202000200_chat.sql`. Toda escrita passa por funções `security 
 | `chat.definir_papel`, `chat.renomear`, `chat.arquivar`, `chat.seguir`, `chat.definir_avisos`, `chat.marcar_lido` | Administração e preferências |
 | `chat.enviar(canal, texto, mencoes, resposta_a, fio)` | Membro, canal não arquivado; descarta @ de quem não está na conversa |
 | `chat.editar(mensagem, texto, mencoes)`, `chat.apagar(mensagem)` | Só o autor; guardam o texto anterior em `versoes` |
-| `chat.minhas_conversas()` | A barra lateral: nome a mostrar, não lidas (sem as respostas em fio), menções não lidas, última mensagem |
-| `chat.v_mensagens` | Mensagens com autor, menções e o número de respostas do fio |
+| `chat.marcar_fio_lido(fio, ate)` | Marca a thread como lida até a resposta `ate` (membro da conversa) |
+| `chat.fio_nao_lidas(fio)` | Respostas não lidas da thread para quem está logado; 0 se não a segue. Segue a thread quem escreveu a mãe, quem respondeu e quem foi marcado nela (`chat._segue_fio`) |
+| `chat.minhas_conversas()` | A barra lateral: nome a mostrar, não lidas (as da conversa mais as respostas não lidas das threads que a pessoa segue), menções não lidas (na thread, pela marca da thread), última mensagem |
+| `chat.v_mensagens` | Mensagens com autor, menções, o número de respostas do fio e `respostas_nao_lidas` |
 
 Quem usa precisa estar ativo e habilitado no chat (`pessoas.habilitacoes`). Mensagens, membros e canais vão para a publicação do Realtime, que respeita a RLS. O canal de sistema ainda é criado só pelo banco; a ligação com o Terrenos (chave por sistema e lista de quem vê) entra na fase 2.
 

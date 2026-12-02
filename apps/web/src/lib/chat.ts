@@ -43,6 +43,8 @@ export interface Mensagem {
   editado_em: string | null;
   apagado_em: string | null;
   respostas: number;
+  /** respostas da thread ainda não lidas por quem está logado (só de quem segue a thread) */
+  respostas_nao_lidas: number;
   ultima_resposta_em: string | null;
   mencoes: string[];
 }
@@ -83,7 +85,7 @@ export function useConversas() {
   return { conversas, erro, carregando, recarregar: carregar };
 }
 
-const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes';
+const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas';
 const PAGINA = 60;
 
 /** Mensagens de uma conversa (ou de um fio), ao vivo. */

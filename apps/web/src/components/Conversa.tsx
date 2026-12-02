@@ -24,6 +24,7 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
   const [janela, setJanela] = useState<Janela>(null);
   const [menu, setMenu] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [fioLido, setFioLido] = useState<{ id: number; n: number } | null>(null);
 
   if (!c || !raiz || !eu) {
     return <section className="conversa-aberta vazio-pagina"><p className="suave">{todas.length ? 'Conversa não encontrada ou você não está nela.' : 'Carregando…'}</p></section>;
@@ -92,7 +93,7 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
         )}
         {erro && <div className="faixa-erro">{erro}<button className="btn-icone" onClick={() => setErro(null)} aria-label="Fechar"><Icone nome="fechar" tam={18} /></button></div>}
         <Fluxo canal={c} membros={membros} arquivado={raiz.arquivado} podeDesarquivar={ehCanal && souAdmin}
-          aoDesarquivar={() => rpc('arquivar', { p_canal: raiz.id, p_sim: false })} aoAbrirFio={abrirFio} aoLido={aoMudar} />
+          aoDesarquivar={() => rpc('arquivar', { p_canal: raiz.id, p_sim: false })} aoAbrirFio={abrirFio} aoLido={aoMudar} fioLido={fioLido} />
       </section>
       {fio && (
         <aside className="painel-fio" aria-label="Thread">
@@ -100,7 +101,8 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
             <span className="conversa-titulo"><strong>Thread</strong><span className="suave pequeno">{c.nome}</span></span>
             <button className="btn-icone" aria-label="Fechar thread" onClick={() => abrirFio(null)}><Icone nome="fechar" /></button>
           </header>
-          <Fluxo key={fio} canal={c} membros={membros} fio={fio} arquivado={raiz.arquivado} podeDesarquivar={false} aoDesarquivar={() => undefined} aoAbrirFio={abrirFio} aoLido={aoMudar} />
+          <Fluxo key={fio} canal={c} membros={membros} fio={fio} arquivado={raiz.arquivado} podeDesarquivar={false} aoDesarquivar={() => undefined} aoAbrirFio={abrirFio}
+            aoLido={() => { aoMudar(); setFioLido((n) => ({ id: fio, n: (n?.n ?? 0) + 1 })); }} />
         </aside>
       )}
       {janela === 'membros' && <Membros c={c} raiz={raiz} membros={membros} aoFechar={() => setJanela(null)} aoMudar={() => { recarregarMembros(); aoMudar(); }} />}
@@ -111,12 +113,15 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
 }
 
 /** Lista de mensagens (da conversa ou de um fio) com a caixa de escrever embaixo. */
-function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesarquivar, aoAbrirFio, aoLido }: {
+function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesarquivar, aoAbrirFio, aoLido, fioLido }: {
   canal: Conversa; membros: Membro[]; fio?: number | null; arquivado: boolean; podeDesarquivar: boolean;
   aoDesarquivar: () => void; aoAbrirFio: (id: number | null) => void; aoLido: () => void;
+  /** a thread aberta ao lado foi lida: relê a mãe para tirar o aviso */
+  fioLido?: { id: number; n: number } | null;
 }) {
   const { eu } = useSessao();
-  const { msgs, carregando, temMais, maisAntigas, erro } = useMensagens(canal.id, fio);
+  const { msgs, carregando, temMais, maisAntigas, erro, reler } = useMensagens(canal.id, fio);
+  useEffect(() => { if (fioLido) reler(fioLido.id); }, [fioLido, reler]);
   const [respondendo, setRespondendo] = useState<Mensagem | null>(null);
   const [editando, setEditando] = useState<Mensagem | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
@@ -134,9 +139,11 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
   // Marca como lido até a última mensagem vista.
   const ultima = msgs.length ? msgs[msgs.length - 1]!.id : 0;
   useEffect(() => {
-    if (!ultima || fio) return;
+    if (!ultima) return;
     // o builder do supabase-js só envia o pedido quando é esperado (then/await)
-    const marcar = () => { if (document.visibilityState === 'visible') chatDb().rpc('marcar_lido', { p_canal: canal.id, p_ate: ultima }).then(({ error }) => { if (!error) aoLido(); }); };
+    const pedir = () => fio ? chatDb().rpc('marcar_fio_lido', { p_fio: fio, p_ate: ultima })
+                            : chatDb().rpc('marcar_lido', { p_canal: canal.id, p_ate: ultima });
+    const marcar = () => { if (document.visibilityState === 'visible') pedir().then(({ error }) => { if (!error) aoLido(); }); };
     marcar();
     document.addEventListener('visibilitychange', marcar);
     return () => document.removeEventListener('visibilitychange', marcar);
@@ -272,8 +279,9 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
           </div>
         </div>
         {!emFio && m.respostas > 0 && (
-          <button className="link-fio" onClick={aoFio}>
+          <button className={`link-fio${m.respostas_nao_lidas > 0 ? ' nova' : ''}`} onClick={aoFio}>
             <Icone nome="fio" tam={16} /> {m.respostas} {m.respostas === 1 ? 'resposta' : 'respostas'}
+            {m.respostas_nao_lidas > 0 && <span className="selo-nao-lidas" title="Respostas não lidas">{m.respostas_nao_lidas}</span>}
             {m.ultima_resposta_em && <span className="suave"> · última {quando(m.ultima_resposta_em).toLowerCase()}</span>}
           </button>
         )}

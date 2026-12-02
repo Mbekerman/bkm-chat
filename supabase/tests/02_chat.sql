@@ -81,16 +81,29 @@ do $$ declare r record; begin
   if (select nao_lidas from chat.minhas_conversas() where id = r.id) <> 0 then raise exception 'marcar lido'; end if;
 end $$;
 
--- 5. Responder e fio: a resposta em fio não conta como não lida na conversa e soma no fio da raiz.
+-- 5. Responder e fio: a resposta em fio soma no fio da raiz e conta como não lida só para quem segue
+--    a thread (autor da mãe, quem respondeu, quem foi marcado), com marca de lido própria.
 insert into ids select 'raiz', (select max(id) from chat.mensagens);
 select chat.enviar((select v::uuid from ids where k = 'geral'), 'Respondendo', '{}', (select v::bigint from ids where k = 'raiz'));
 select chat.enviar((select v::uuid from ids where k = 'geral'), 'No fio', '{}', null, (select v::bigint from ids where k = 'raiz'));
 select pg_temp.erro(format($$select chat.enviar(%L, 'fio de fio', '{}', null, %s)$$, (select v from ids where k = 'geral'), (select max(id) from chat.mensagens)), '22023');
 select pg_temp.como('00000000-0000-0000-0000-000000000001');
 do $$ begin
-  if (select nao_lidas from chat.minhas_conversas() where nome = 'Geral') <> 1 then raise exception 'fio contou como não lida'; end if;
+  -- Moises escreveu a mãe: 1 não lida na conversa (Respondendo) + 1 na thread (No fio)
+  if (select nao_lidas from chat.minhas_conversas() where nome = 'Geral') <> 2 then raise exception 'fio não contou como não lida'; end if;
   if (select respostas from chat.v_mensagens where id = (select v::bigint from ids where k = 'raiz')) <> 1 then raise exception 'contagem do fio'; end if;
+  if (select respostas_nao_lidas from chat.v_mensagens where id = (select v::bigint from ids where k = 'raiz')) <> 1 then raise exception 'não lida na mãe'; end if;
+  -- ler a conversa não lê a thread
+  perform chat.marcar_lido((select v::uuid from ids where k = 'geral'), (select max(id) from chat.mensagens));
+  if (select nao_lidas from chat.minhas_conversas() where nome = 'Geral') <> 1 then raise exception 'ler a conversa leu a thread'; end if;
+  perform chat.marcar_fio_lido((select v::bigint from ids where k = 'raiz'), (select max(id) from chat.mensagens));
+  if (select nao_lidas from chat.minhas_conversas() where nome = 'Geral') <> 0 then raise exception 'marcar thread lida'; end if;
+  if (select respostas_nao_lidas from chat.v_mensagens where id = (select v::bigint from ids where k = 'raiz')) <> 0 then raise exception 'mãe ainda não lida'; end if;
 end $$;
+-- quem não está na conversa não marca a thread
+select pg_temp.como('00000000-0000-0000-0000-000000000005');
+select pg_temp.erro(format($$select chat.marcar_fio_lido(%s, 1)$$, (select v from ids where k = 'raiz')), '42501');
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
 
 -- 6. Editar e apagar: só o autor; a versão anterior fica guardada e só o autor a lê.
 select pg_temp.erro(format($$select chat.editar(%s, 'x')$$, (select max(id) from chat.mensagens)), '42501');
