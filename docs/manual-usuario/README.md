@@ -15,7 +15,7 @@ Para sair, clique na sua foto no canto de baixo à esquerda e em **Sair**.
 À esquerda ficam as suas conversas, a mais recente em cima, com a hora da última mensagem e, em azul, quantas você não leu. O **@** azul avisa que você foi marcado.
 
 - **Tipos:** canal (com nome e administradores, ícone #), grupo (três ou mais pessoas) e conversa a dois.
-- **Subcanais:** um canal pode ter subcanais (por exemplo, Viabilidade e Estudo de massa). Eles aparecem embaixo do canal na lista (a seta abre e fecha) e em chips no alto da conversa. Quem está no canal está em todos os subcanais. Não existe subcanal dentro de subcanal.
+- **Subcanais:** um canal pode ter subcanais (por exemplo, Viabilidade e Estudo de massa). Eles aparecem embaixo do canal na lista (a seta abre e fecha; no canal aberto, clicar de novo nele também recolhe e mostra) e em chips no alto da conversa. Quem está no canal está em todos os subcanais. Não existe subcanal dentro de subcanal.
 - **Filtros:** Tudo, Não lidas, Canais e Conversas, e a busca pelo nome.
 - **Começar:** o **+** no alto da lista tem **Nova conversa** (uma pessoa abre a conversa a dois, que é sempre a mesma; várias pessoas criam um grupo) e **Novo canal** (quem cria é o administrador). Só aparece quem está habilitado no BKM Chat.
 - **Pessoas na barra:** como a agenda do WhatsApp, todas as pessoas habilitadas no chat com quem você ainda não conversou aparecem no fim da lista, em **Pessoas**, por ordem de nome. Um clique abre a conversa com ela. A busca também as encontra.
