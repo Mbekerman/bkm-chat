@@ -33,6 +33,13 @@ Passe o mouse sobre a mensagem para ver os botões, ou clique com o **botão dir
 - **Responder:** cita a mensagem na própria conversa, como no WhatsApp. Clicar na citação leva até a mensagem original.
 - **Abrir thread:** abre a conversa daquela mensagem num painel à direita, como no Slack. As respostas da thread não enchem a conversa principal: embaixo da mensagem aparece "N respostas", que abre o painel.
 - **Respostas não lidas na thread:** se você escreveu a mensagem, respondeu nela ou foi marcado nela, cada resposta nova conta como não lida no número da barra e aparece em destaque, com o número, no "N respostas" da mensagem. Abrir a thread marca como lida. Ler a conversa não lê a thread.
+
+### Buscar
+
+- **Busca geral:** o campo "Pesquisar conversas e mensagens", no alto da barra, acha conversas pelo nome, pessoas e, embaixo, em **Mensagens**, as mensagens de todas as suas conversas, com a palavra destacada, onde estão e quando. O clique abre a conversa (ou a thread) já na mensagem, que pisca. Os filtros Não lidas, Canais e Conversas valem também para as mensagens; "Mostrar mais mensagens" traz mais.
+- **Lupa da conversa:** a lupa no cabeçalho do canal, subcanal ou conversa busca só ali (com as respostas das threads dele). Mostra "1 de N"; as setas, Enter (mais antiga) e Shift+Enter (mais recente) andam entre os resultados, e as palavras ficam destacadas nos balões. Esc fecha.
+- **Lupa da thread:** a mesma busca, só na thread aberta ao lado.
+- A busca ignora acentos e maiúsculas e acha palavra pela metade ("viab" acha "viabilidade"); com várias palavras, acha as mensagens que têm todas, em qualquer ordem. Só aparecem conversas em que você está; mensagem apagada nunca aparece e a editada é achada pelo texto atual.
 - **Copiar texto**.
 - **Editar** e **Apagar:** só nas suas mensagens. A editada mostra "editada". Apagar pergunta "Tem certeza que deseja excluir essa mensagem?" e, com Excluir, a mensagem fica como "Mensagem apagada" para todos.
 
