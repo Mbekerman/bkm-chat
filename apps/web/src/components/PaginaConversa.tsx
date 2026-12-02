@@ -56,6 +56,7 @@ export default function PaginaConversa({ c, todas, aoFechar, aoMudar, aoGaveta }
   const podeConvidar = !raiz.arquivado && !individual && (grupo ? souAdmin || !raiz.so_admin_convida : souAdmin);
   const titulo = individual ? 'Dados da conversa' : grupo ? 'Dados do grupo' : c.pai_id ? 'Dados do subcanal' : 'Dados do canal';
   const criador = membros.find((m) => m.id === c.criado_por);
+  const subsDe = (x: Conversa) => (x.pai_id ? [] : todas.filter((y) => y.pai_id === x.id));
 
   async function rpc(fn: string, args: Record<string, unknown>) {
     setErro(null); setMenuDe(null);
@@ -125,6 +126,18 @@ export default function PaginaConversa({ c, todas, aoFechar, aoMudar, aoGaveta }
             aoIr={(i) => nav(`/c/${i.canal_id}?m=${i.mensagem_id}`)} />
           <button className="linha-acao" onClick={() => aoGaveta({ texto: '', titulo: 'Mensagens favoritas', filtros: { favoritas: true, canais: [c.id], ordem: 'recentes', arquivados: true } })}>
             <span className="avatar-acao"><Icone nome="estrela" /></span> Mensagens favoritas{cont ? ` (${cont.favoritas})` : ''}</button>
+        </section>
+
+        <section className="pc-secao">
+          <h3 className="pc-tit">Avisos de mensagem nova</h3>
+          <div className="segmentado pc-segmentado" role="radiogroup" aria-label="Avisos">
+            {([['tudo', 'Todas'], ['mencoes', 'Só menções'], ['nada', 'Nenhum']] as const).map(([k, rot]) => (
+              <button key={k} role="radio" aria-checked={c.avisos === k} className={c.avisos === k ? 'ativo' : ''}
+                onClick={() => Promise.all([c, ...subsDe(c)].map((x) => chatDb().rpc('definir_avisos', { p_canal: x.id, p_avisos: k })))
+                  .then((r) => { const e = r.find((x) => x.error)?.error; if (e) setErro(mensagemErro(e)); aoMudar(); })}>{rot}</button>
+            ))}
+          </div>
+          {!c.pai_id && ehCanal && <p className="suave pequeno pc-nota">Vale para o canal e todos os subcanais; cada subcanal pode mudar depois.</p>}
         </section>
 
         {!c.pai_id && !individual && souAdmin && !raiz.arquivado && (

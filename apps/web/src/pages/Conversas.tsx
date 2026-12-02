@@ -198,8 +198,9 @@ export default function Conversas() {
                           ? <>{ult.id !== c.id && <span className="previa-sub"># {ult.nome} · </span>}{c.tipo !== 'individual' && ult.ultima_autor ? `${ult.ultima_autor}: ` : ''}{ult.ultima_texto}</>
                           : c.descricao ?? (c.tipo === 'canal' ? 'Canal novo' : 'Sem mensagens')}
                       </span>
+                      {c.avisos !== 'tudo' && <span className="icone-mudo" title={c.avisos === 'nada' ? 'Sem avisos' : 'Avisa só menções'}><Icone nome="silencio" tam={16} /></span>}
                       {men > 0 && <span className="selo-mencao" title="Você foi marcado">@</span>}
-                      {nao > 0 && <span className="selo-nao-lidas">{nao}</span>}
+                      {nao > 0 && <span className={`selo-nao-lidas${c.avisos !== 'tudo' ? ' mudo' : ''}`}>{nao}</span>}
                       {subs.length > 0 && (
                         <button className="btn-sub" aria-label={expandido ? 'Esconder subcanais' : 'Mostrar subcanais'} aria-expanded={expandido}
                           onClick={(e) => { e.stopPropagation(); alternar(c.id, expandido); }}>
