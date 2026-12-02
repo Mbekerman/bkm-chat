@@ -45,6 +45,8 @@ export interface Mensagem {
   respostas: number;
   /** respostas da thread ainda não lidas por quem está logado (só de quem segue a thread) */
   respostas_nao_lidas: number;
+  /** quem está logado favoritou */
+  favorita: boolean;
   ultima_resposta_em: string | null;
   mencoes: string[];
 }
@@ -85,7 +87,7 @@ export function useConversas() {
   return { conversas, erro, carregando, recarregar: carregar };
 }
 
-const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas';
+const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas,favorita';
 const PAGINA = 60;
 
 /** Mensagens de uma conversa (ou de um fio), ao vivo. */
@@ -145,7 +147,16 @@ export function useMensagens(canal: string | null, fio: number | null = null) {
     return () => { supabase.removeChannel(ch); };
   }, [canal, fio, carregar, reler]);
 
-  return { msgs, carregando, temMais, maisAntigas, erro, reler };
+  // Carrega da mensagem id até a mais nova (para ir a uma mensagem antiga achada na busca).
+  const carregarDesde = useCallback(async (id: number) => {
+    if (!canal) return;
+    const { data, error } = await base().gte('id', id).order('id', { ascending: true }).limit(2000);
+    if (error) { setErro(error.message); return; }
+    const lista = data as Mensagem[];
+    setMsgs(lista); setTemMais(!fio && lista.length > 0 && lista[0]!.id === id);
+  }, [canal, fio, base]);
+
+  return { msgs, carregando, temMais, maisAntigas, erro, reler, carregarDesde };
 }
 
 export function useMembros(canal: string | null) {
@@ -178,7 +189,7 @@ export async function pessoasDoChat(): Promise<PessoaChat[]> {
 }
 
 /** Busca aproximada: letras na ordem, sem acento; quem começa com o digitado vem primeiro. */
-const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+export const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export function filtrarPessoas<T extends PessoaChat>(lista: T[], termo: string): T[] {
   const t = semAcento(termo.trim());
   if (!t) return lista;
@@ -191,4 +202,51 @@ export function filtrarPessoas<T extends PessoaChat>(lista: T[], termo: string):
     return i === t.length ? 2 : 9;
   };
   return lista.map((p) => [p, nota(p)] as const).filter(([, n]) => n < 9).sort((a, b) => a[1] - b[1]).map(([p]) => p);
+}
+
+/** Mensagem achada pela busca (chat.buscar). */
+export interface Achado {
+  id: number; canal_id: string; fio_id: number | null; autor_id: string; autor_nome: string | null;
+  autor_email: string; autor_foto: string | null; texto: string; criado_em: string; nota: number;
+}
+
+/** Filtros da busca: ver chat.buscar no banco. */
+export interface FiltrosBusca {
+  canais?: string[]; subcanais?: boolean; onde?: ('canais' | 'conversas')[]; fio?: number;
+  de?: string[]; com?: string[]; menciona?: string[]; desde?: string; ate?: string;
+  tipo?: 'conversa' | 'thread' | 'link'; objeto_id?: string; arquivados?: boolean; nao_lidas?: boolean;
+  favoritas?: boolean; ordem?: 'relevancia' | 'recentes';
+}
+
+export async function buscarMensagens(texto: string, filtros: FiltrosBusca = {}, limite = 30): Promise<Achado[]> {
+  const { data, error } = await chatDb().rpc('buscar', { p_texto: texto, p_filtros: filtros, p_limite: limite });
+  if (error) throw error;
+  return (data ?? []) as Achado[];
+}
+
+/** Partes do texto com as palavras buscadas marcadas, cortado em volta da primeira ocorrência. */
+export function trecho(texto: string, busca: string, raio = 50): { t: string; marca: boolean }[] {
+  const termos = semAcento(busca).split(/\s+/).filter((t) => t.length >= 2);
+  const norm = semAcento(texto);
+  const marcas = new Array<boolean>(texto.length).fill(false);
+  let primeira = -1;
+  for (const t of termos) {
+    for (let i = norm.indexOf(t); i >= 0; i = norm.indexOf(t, i + 1)) {
+      if (primeira < 0 || i < primeira) primeira = i;
+      for (let k = i; k < i + t.length && k < marcas.length; k++) marcas[k] = true;
+    }
+  }
+  let ini = 0, fim = texto.length;
+  if (texto.length > raio * 2.5) {
+    ini = Math.max(0, (primeira < 0 ? 0 : primeira) - raio);
+    fim = Math.min(texto.length, ini + raio * 2.5);
+  }
+  const partes: { t: string; marca: boolean }[] = [];
+  if (ini > 0) partes.push({ t: '…', marca: false });
+  for (let i = ini; i < fim; i++) {
+    const ult = partes[partes.length - 1];
+    if (ult && ult.marca === marcas[i] && ult.t !== '…') ult.t += texto[i]; else partes.push({ t: texto[i]!, marca: marcas[i]! });
+  }
+  if (fim < texto.length) partes.push({ t: '…', marca: false });
+  return partes;
 }

@@ -4,8 +4,10 @@ import Avatar from './Avatar';
 import Icone from './Icone';
 import Compositor from './Compositor';
 import { Confirmar, Membros, NovoSubcanal, Renomear } from './Janelas';
+import { BuscaLocal, Trecho } from './Busca';
+import type { PedidoGaveta } from './GavetaBusca';
 import { AvatarConversa, quando } from '../pages/Conversas';
-import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Conversa, type Membro, type Mensagem } from '../lib/chat';
+import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Achado, type Conversa, type Membro, type Mensagem } from '../lib/chat';
 import { mensagemErro } from '../lib/supabase';
 import { useSessao } from '../lib/sessao';
 
@@ -13,7 +15,9 @@ type Janela = 'membros' | 'subcanal' | 'renomear' | null;
 
 /** A conversa aberta: cabeçalho (com os subcanais do canal em chips), mensagens ao vivo, caixa de
  *  escrever e, quando aberto, o fio de respostas num painel à direita (?fio=N no endereço). */
-export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id: string; conversa: Conversa | null; todas: Conversa[]; aoMudar: () => void }) {
+export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGaveta }: {
+  id: string; conversa: Conversa | null; todas: Conversa[]; aoMudar: () => void; aoGaveta: (p: PedidoGaveta) => void;
+}) {
   const { eu } = useSessao();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -25,6 +29,18 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
   const [menu, setMenu] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [fioLido, setFioLido] = useState<{ id: number; n: number } | null>(null);
+  // Lupa da conversa e da thread, e a mensagem para onde ir (da busca ou do endereço ?m=N).
+  const [lupa, setLupa] = useState(false);
+  const [lupaFio, setLupaFio] = useState(false);
+  const [realce, setRealce] = useState('');
+  const [realceFio, setRealceFio] = useState('');
+  const [alvo, setAlvo] = useState<{ id: number; fio: boolean; n: number } | null>(null);
+  const alvoUrl = params.get('m') ? Number(params.get('m')) : null;
+  useEffect(() => {
+    if (alvoUrl) setAlvo((a) => ({ id: alvoUrl, fio: !!params.get('fio'), n: (a?.n ?? 0) + 1 }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alvoUrl]);
+  useEffect(() => { if (!fio) { setLupaFio(false); setRealceFio(''); } }, [fio]);
 
   if (!c || !raiz || !eu) {
     return <section className="conversa-aberta vazio-pagina"><p className="suave">{todas.length ? 'Conversa não encontrada ou você não está nela.' : 'Carregando…'}</p></section>;
@@ -43,7 +59,12 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
     return !error;
   }
 
-  const abrirFio = (m: number | null) => { const p = new URLSearchParams(params); if (m) p.set('fio', String(m)); else p.delete('fio'); setParams(p); };
+  const abrirFio = (m: number | null) => { const p = new URLSearchParams(params); p.delete('m'); if (m) p.set('fio', String(m)); else p.delete('fio'); setParams(p); };
+  // Ir a um resultado da lupa: resposta de thread abre a thread ao lado.
+  const irAchado = (a: Achado, emFio: boolean) => {
+    if (!emFio && a.fio_id) { if (fio !== a.fio_id) abrirFio(a.fio_id); setAlvo((x) => ({ id: a.id, fio: true, n: (x?.n ?? 0) + 1 })); return; }
+    setAlvo((x) => ({ id: a.id, fio: emFio, n: (x?.n ?? 0) + 1 }));
+  };
 
   return (
     <div className={`area-conversa${fio ? ' com-fio' : ''}`}>
@@ -55,11 +76,17 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
             <strong>{titulo}</strong>
             <span className="suave pequeno">{sub}</span>
           </button>
+          <button className={`btn-icone${lupa ? ' ligado' : ''}`} aria-label="Pesquisar nesta conversa" title="Pesquisar nesta conversa"
+            onClick={() => { setLupa((v) => !v); setRealce(''); }}><Icone nome="busca" /></button>
           <div className="menu-ancora">
             <button className="btn-icone" aria-label="Mais opções" onClick={() => setMenu((v) => !v)}><Icone nome="menu" /></button>
             {menu && (
               <div className="menu menu-baixo direita" role="menu" onMouseLeave={() => setMenu(false)}>
                 <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('membros'); }}><Icone nome="pessoas" tam={20} /> Pessoas</button>
+                <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); aoGaveta({ texto: '', titulo: 'Mensagens favoritas', filtros: { favoritas: true, canais: [c.id], ordem: 'recentes', arquivados: true } }); }}>
+                  <Icone nome="estrela" tam={20} /> Mensagens favoritas</button>
+                <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); aoGaveta({ texto: '', filtros: { canais: [c.id], arquivados: true } }); }}>
+                  <Icone nome="filtro" tam={20} /> Pesquisar com filtros</button>
                 {ehCanal && !raiz.arquivado && <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('subcanal'); }}><Icone nome="canal" tam={20} /> Novo subcanal</button>}
                 {((ehCanal && souAdmin && !(c.tipo === 'sistema' && !c.pai_id)) || c.tipo === 'grupo') && (
                   <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('renomear'); }}><Icone nome="editar" tam={20} /> Nome e descrição</button>
@@ -80,6 +107,8 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
             )}
           </div>
         </header>
+        {lupa && <BuscaLocal key={c.id} filtros={{ canais: [c.id], arquivados: true }} placeholder={`Pesquisar em ${c.pai_id ? c.nome : titulo}`}
+          aoIr={(a, b) => { setRealce(b); if (a.fio_id) setRealceFio(b); irAchado(a, false); }} aoFechar={() => { setLupa(false); setRealce(''); }} />}
         {ehCanal && (subs.length > 0 || !raiz.arquivado) && (
           <nav className="chips-sub" aria-label="Subcanais">
             <button className={`chip-filtro${!c.pai_id ? ' ativo' : ''}`} onClick={() => nav(`/c/${raiz.id}`)}>
@@ -93,16 +122,24 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
         )}
         {erro && <div className="faixa-erro">{erro}<button className="btn-icone" onClick={() => setErro(null)} aria-label="Fechar"><Icone nome="fechar" tam={18} /></button></div>}
         <Fluxo canal={c} membros={membros} arquivado={raiz.arquivado} podeDesarquivar={ehCanal && souAdmin}
-          aoDesarquivar={() => rpc('arquivar', { p_canal: raiz.id, p_sim: false })} aoAbrirFio={abrirFio} aoLido={aoMudar} fioLido={fioLido} />
+          aoDesarquivar={() => rpc('arquivar', { p_canal: raiz.id, p_sim: false })} aoAbrirFio={abrirFio} aoLido={aoMudar} fioLido={fioLido}
+          alvo={alvo && !alvo.fio ? alvo : null} realce={realce} />
       </section>
       {fio && (
         <aside className="painel-fio" aria-label="Thread">
           <header className="conversa-cab">
             <span className="conversa-titulo"><strong>Thread</strong><span className="suave pequeno">{c.nome}</span></span>
+            <button className={`btn-icone${lupaFio ? ' ligado' : ''}`} aria-label="Pesquisar na thread" title="Pesquisar na thread"
+              onClick={() => { setLupaFio((v) => !v); setRealceFio(''); }}><Icone nome="busca" /></button>
+            <button className="btn-icone" aria-label="Favoritas da thread" title="Favoritas da thread"
+              onClick={() => aoGaveta({ texto: '', titulo: 'Favoritas da thread', filtros: { favoritas: true, fio, ordem: 'recentes', arquivados: true } })}><Icone nome="estrelaVazia" /></button>
             <button className="btn-icone" aria-label="Fechar thread" onClick={() => abrirFio(null)}><Icone nome="fechar" /></button>
           </header>
+          {lupaFio && <BuscaLocal key={fio} filtros={{ fio, arquivados: true }} placeholder="Pesquisar na thread"
+            aoIr={(a, b) => { setRealceFio(b); irAchado(a, true); }} aoFechar={() => { setLupaFio(false); setRealceFio(''); }} />}
           <Fluxo key={fio} canal={c} membros={membros} fio={fio} arquivado={raiz.arquivado} podeDesarquivar={false} aoDesarquivar={() => undefined} aoAbrirFio={abrirFio}
-            aoLido={() => { aoMudar(); setFioLido((n) => ({ id: fio, n: (n?.n ?? 0) + 1 })); }} />
+            aoLido={() => { aoMudar(); setFioLido((n) => ({ id: fio, n: (n?.n ?? 0) + 1 })); }}
+            alvo={alvo && alvo.fio ? alvo : null} realce={realceFio} />
         </aside>
       )}
       {janela === 'membros' && <Membros c={c} raiz={raiz} membros={membros} aoFechar={() => setJanela(null)} aoMudar={() => { recarregarMembros(); aoMudar(); }} />}
@@ -113,14 +150,18 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
 }
 
 /** Lista de mensagens (da conversa ou de um fio) com a caixa de escrever embaixo. */
-function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesarquivar, aoAbrirFio, aoLido, fioLido }: {
+function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesarquivar, aoAbrirFio, aoLido, fioLido, alvo, realce = '' }: {
   canal: Conversa; membros: Membro[]; fio?: number | null; arquivado: boolean; podeDesarquivar: boolean;
   aoDesarquivar: () => void; aoAbrirFio: (id: number | null) => void; aoLido: () => void;
   /** a thread aberta ao lado foi lida: relê a mãe para tirar o aviso */
   fioLido?: { id: number; n: number } | null;
+  /** mensagem para onde rolar e acender (n muda a cada pedido) */
+  alvo?: { id: number; n: number } | null;
+  /** palavras da busca, destacadas nos balões */
+  realce?: string;
 }) {
   const { eu } = useSessao();
-  const { msgs, carregando, temMais, maisAntigas, erro, reler } = useMensagens(canal.id, fio);
+  const { msgs, carregando, temMais, maisAntigas, erro, reler, carregarDesde } = useMensagens(canal.id, fio);
   useEffect(() => { if (fioLido) reler(fioLido.id); }, [fioLido, reler]);
   const [respondendo, setRespondendo] = useState<Mensagem | null>(null);
   const [editando, setEditando] = useState<Mensagem | null>(null);
@@ -166,12 +207,33 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
     if (error) setFalha(mensagemErro(error));
   }
 
+  async function favoritar(m: Mensagem) {
+    const { error } = await chatDb().rpc('favoritar', { p_mensagem: m.id, p_sim: !m.favorita });
+    if (error) setFalha(mensagemErro(error)); else reler(m.id);
+  }
+
   const irPara = (mid: number) => {
     const el = document.getElementById(`m${fio ?? ''}-${mid}`);
     if (!el) return;
     el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     el.classList.remove('acesa'); void el.offsetWidth; el.classList.add('acesa');
   };
+
+  // Vai até a mensagem pedida, carregando as mais antigas se ela ainda não está na tela.
+  const alvoFeito = useRef(0);
+  const alvoTentou = useRef(0);
+  useEffect(() => {
+    if (!alvo || carregando || alvoFeito.current === alvo.n) return;
+    noFim.current = false;
+    if (porId.has(alvo.id)) {
+      alvoFeito.current = alvo.n;
+      requestAnimationFrame(() => irPara(alvo.id));
+    } else if (alvoTentou.current !== alvo.n) {
+      alvoTentou.current = alvo.n;
+      carregarDesde(alvo.id);
+    } else alvoFeito.current = alvo.n;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alvo, carregando, porId]);
 
   return (
     <>
@@ -194,7 +256,7 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
                 emFio={!!fio} somenteLeitura={arquivado}
                 aoResponder={() => { setEditando(null); setRespondendo(m); setFoco((f) => f + 1); }}
                 aoFio={() => aoAbrirFio(m.id)} aoEditar={() => { setRespondendo(null); setEditando(m); setFoco((f) => f + 1); }}
-                aoApagar={() => setAApagar(m)} aoIrPara={irPara} />
+                aoApagar={() => setAApagar(m)} aoIrPara={irPara} realce={realce} aoFavoritar={() => favoritar(m)} />
             </Fragment>
           );
         })}
@@ -234,9 +296,10 @@ function dia(iso: string) {
   return d.toLocaleDateString('pt-BR', { weekday: dias < 7 ? 'long' : undefined, day: '2-digit', month: 'long', year: d.getFullYear() === h.getFullYear() ? undefined : 'numeric' });
 }
 
-function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, somenteLeitura, aoResponder, aoFio, aoEditar, aoApagar, aoIrPara }: {
+function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, somenteLeitura, aoResponder, aoFio, aoEditar, aoApagar, aoIrPara, realce, aoFavoritar }: {
   m: Mensagem; minha: boolean; seguida: boolean; mostrarNome: boolean; citada: Mensagem | null; membros: Membro[]; idDom: string;
   emFio: boolean; somenteLeitura: boolean; aoResponder: () => void; aoFio: () => void; aoEditar: () => void; aoApagar: () => void; aoIrPara: (id: number) => void;
+  realce: string; aoFavoritar: () => void;
 }) {
   const apagada = !!m.apagado_em;
   const autor = { nome: m.autor_nome, email: m.autor_email };
@@ -259,6 +322,7 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
           {!somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoResponder)}><Icone nome="responder" tam={20} /> Responder</button>}
           {!somenteLeitura && !emFio && <button role="menuitem" className="menu-item" onClick={acao(aoFio)}><Icone nome="fio" tam={20} /> Abrir thread</button>}
           <button role="menuitem" className="menu-item" onClick={acao(() => navigator.clipboard?.writeText(m.texto ?? ''))}><Icone nome="copiar" tam={20} /> Copiar texto</button>
+          <button role="menuitem" className="menu-item" onClick={acao(aoFavoritar)}><Icone nome={m.favorita ? 'estrela' : 'estrelaVazia'} tam={20} /> {m.favorita ? 'Desfavoritar' : 'Favoritar'}</button>
           {minha && !somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoEditar)}><Icone nome="editar" tam={20} /> Editar</button>}
           {minha && !somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoApagar)}><Icone nome="apagar" tam={20} /> Apagar</button>}
         </div>
@@ -274,8 +338,8 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
             </button>
           )}
           <div className="balao-texto">
-            {apagada ? <em>Mensagem apagada</em> : <Texto texto={m.texto ?? ''} mencoes={m.mencoes} membros={membros} />}
-            <span className="balao-hora">{m.editado_em && !apagada ? 'editada · ' : ''}{hora}</span>
+            {apagada ? <em>Mensagem apagada</em> : <Texto texto={m.texto ?? ''} mencoes={m.mencoes} membros={membros} realce={realce} />}
+            <span className="balao-hora">{m.favorita && <span className="balao-estrela" title="Favorita"><Icone nome="estrela" tam={14} /></span>}{m.editado_em && !apagada ? 'editada · ' : ''}{hora}</span>
           </div>
         </div>
         {!emFio && m.respostas > 0 && (
@@ -289,6 +353,7 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
       {!apagada && (
         <div className="acoes-msg" role="toolbar" aria-label="Ações da mensagem">
           {!somenteLeitura && <button className="btn-icone" title="Responder" aria-label="Responder" onClick={aoResponder}><Icone nome="responder" tam={18} /></button>}
+          <button className="btn-icone" title={m.favorita ? 'Desfavoritar' : 'Favoritar'} aria-label={m.favorita ? 'Desfavoritar' : 'Favoritar'} onClick={aoFavoritar}><Icone nome={m.favorita ? 'estrela' : 'estrelaVazia'} tam={18} /></button>
           {!somenteLeitura && !emFio && <button className="btn-icone" title="Abrir thread" aria-label="Abrir thread" onClick={aoFio}><Icone nome="fio" tam={18} /></button>}
           <button className="btn-icone" title="Copiar texto" aria-label="Copiar texto" onClick={() => navigator.clipboard?.writeText(m.texto ?? '')}><Icone nome="copiar" tam={18} /></button>
           {minha && !somenteLeitura && <button className="btn-icone" title="Editar" aria-label="Editar" onClick={aoEditar}><Icone nome="editar" tam={18} /></button>}
@@ -300,7 +365,8 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
 }
 
 /** Texto com os @ das pessoas marcadas destacados e os links clicáveis. */
-function Texto({ texto, mencoes, membros }: { texto: string; mencoes: string[]; membros: Membro[] }) {
+function Texto({ texto, mencoes, membros, realce = '' }: { texto: string; mencoes: string[]; membros: Membro[]; realce?: string }) {
+  const simples = (t: string, k: number) => (realce ? <Trecho key={`r${k}`} texto={t} busca={realce} raio={1e9} /> : t);
   const nomes = mencoes.map((id) => membros.find((x) => x.id === id)).filter((x): x is Membro => !!x)
     .map((p) => `@${nomeDe(p)}`).sort((a, b) => b.length - a.length);
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -310,13 +376,13 @@ function Texto({ texto, mencoes, membros }: { texto: string; mencoes: string[]; 
   let ultimo = 0; let k = 0;
   for (const mm of texto.matchAll(re)) {
     const i = mm.index ?? 0;
-    if (i > ultimo) out.push(texto.slice(ultimo, i));
+    if (i > ultimo) out.push(simples(texto.slice(ultimo, i), k++));
     const t = mm[0];
     out.push(t.startsWith('@')
       ? <span key={k++} className="mencao">{t}</span>
       : <a key={k++} href={t} target="_blank" rel="noreferrer noopener">{t}</a>);
     ultimo = i + t.length;
   }
-  if (ultimo < texto.length) out.push(texto.slice(ultimo));
+  if (ultimo < texto.length) out.push(simples(texto.slice(ultimo), k++));
   return <>{out}</>;
 }
