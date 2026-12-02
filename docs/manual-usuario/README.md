@@ -32,7 +32,7 @@ Passe o mouse sobre a mensagem para ver os botões, ou clique com o **botão dir
 - **Responder:** cita a mensagem na própria conversa, como no WhatsApp. Clicar na citação leva até a mensagem original.
 - **Abrir thread:** abre a conversa daquela mensagem num painel à direita, como no Slack. As respostas da thread não enchem a conversa principal: embaixo da mensagem aparece "N respostas", que abre o painel.
 - **Copiar texto**.
-- **Editar** e **Apagar:** só nas suas mensagens. A editada mostra "editada"; a apagada fica como "Mensagem apagada" para todos.
+- **Editar** e **Apagar:** só nas suas mensagens. A editada mostra "editada". Apagar pergunta "Tem certeza que deseja excluir essa mensagem?" e, com Excluir, a mensagem fica como "Mensagem apagada" para todos.
 
 ### Pessoas, administração e arquivo
 
