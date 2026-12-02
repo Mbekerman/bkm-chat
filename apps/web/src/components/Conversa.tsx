@@ -13,6 +13,8 @@ import { mensagemErro } from '../lib/supabase';
 import { useSessao } from '../lib/sessao';
 import { useLargura } from '../lib/larguras';
 import Alca from './Alca';
+import CartaoLocal from './Local';
+import type { Local } from '../lib/local';
 
 type Janela = 'subcanal' | null;
 
@@ -194,11 +196,11 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
     return () => document.removeEventListener('visibilitychange', marcar);
   }, [ultima, canal.id, fio]);
 
-  async function enviar(texto: string, mencoes: string[], anexos: AnexoNovo[] = []) {
+  async function enviar(texto: string, mencoes: string[], anexos: AnexoNovo[] = [], local?: Local) {
     setFalha(null);
     const { error } = editando
       ? await chatDb().rpc('editar', { p_mensagem: editando.id, p_texto: texto, p_mencoes: mencoes })
-      : await chatDb().rpc('enviar', { p_canal: canal.id, p_texto: texto, p_mencoes: mencoes, p_resposta_a: respondendo?.id ?? null, p_fio: fio, p_anexos: anexos });
+      : await chatDb().rpc('enviar', { p_canal: canal.id, p_texto: texto, p_mencoes: mencoes, p_resposta_a: respondendo?.id ?? null, p_fio: fio, p_anexos: anexos, ...(local ? { p_local: local } : {}) });
     if (error) { setFalha(mensagemErro(error)); return false; }
     noFim.current = true;
     setRespondendo(null); setEditando(null);
@@ -336,7 +338,7 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
           {!somenteLeitura && !emFio && <button role="menuitem" className="menu-item" onClick={acao(aoFio)}><Icone nome="fio" tam={20} /> Abrir thread</button>}
           <button role="menuitem" className="menu-item" onClick={acao(() => navigator.clipboard?.writeText(m.texto ?? ''))}><Icone nome="copiar" tam={20} /> Copiar texto</button>
           <button role="menuitem" className="menu-item" onClick={acao(aoFavoritar)}><Icone nome={m.favorita ? 'estrela' : 'estrelaVazia'} tam={20} /> {m.favorita ? 'Desfavoritar' : 'Favoritar'}</button>
-          {minha && !somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoEditar)}><Icone nome="editar" tam={20} /> Editar</button>}
+          {minha && !somenteLeitura && (m.texto || !m.local) && <button role="menuitem" className="menu-item" onClick={acao(aoEditar)}><Icone nome="editar" tam={20} /> Editar</button>}
           {minha && !somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoApagar)}><Icone nome="apagar" tam={20} /> Apagar</button>}
         </div>
       )}
@@ -351,6 +353,7 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
             </button>
           )}
           {!apagada && m.anexos?.length > 0 && <Anexos anexos={m.anexos} />}
+          {!apagada && m.local && <CartaoLocal local={m.local} />}
           <div className={`balao-texto${!apagada && !m.texto ? ' so-hora' : ''}`}>
             {apagada ? <em>Mensagem apagada</em> : <Texto texto={m.texto ?? ''} mencoes={m.mencoes} membros={membros} realce={realce} />}
             <span className="balao-hora">{m.favorita && <span className="balao-estrela" title="Favorita"><Icone nome="estrela" tam={14} /></span>}{m.editado_em && !apagada ? 'editada · ' : ''}{hora}</span>
@@ -370,7 +373,7 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
           <button className="btn-icone" title={m.favorita ? 'Desfavoritar' : 'Favoritar'} aria-label={m.favorita ? 'Desfavoritar' : 'Favoritar'} onClick={aoFavoritar}><Icone nome={m.favorita ? 'estrela' : 'estrelaVazia'} tam={18} /></button>
           {!somenteLeitura && !emFio && <button className="btn-icone" title="Abrir thread" aria-label="Abrir thread" onClick={aoFio}><Icone nome="fio" tam={18} /></button>}
           <button className="btn-icone" title="Copiar texto" aria-label="Copiar texto" onClick={() => navigator.clipboard?.writeText(m.texto ?? '')}><Icone nome="copiar" tam={18} /></button>
-          {minha && !somenteLeitura && <button className="btn-icone" title="Editar" aria-label="Editar" onClick={aoEditar}><Icone nome="editar" tam={18} /></button>}
+          {minha && !somenteLeitura && (m.texto || !m.local) && <button className="btn-icone" title="Editar" aria-label="Editar" onClick={aoEditar}><Icone nome="editar" tam={18} /></button>}
           {minha && !somenteLeitura && <button className="btn-icone" title="Apagar" aria-label="Apagar" onClick={aoApagar}><Icone nome="apagar" tam={18} /></button>}
         </div>
       )}
