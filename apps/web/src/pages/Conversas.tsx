@@ -8,6 +8,8 @@ import PaginaConversa from '../components/PaginaConversa';
 import { useUrl } from '../components/Anexos';
 import { LinhaAchado } from '../components/Busca';
 import GavetaBusca, { type PedidoGaveta } from '../components/GavetaBusca';
+import Alca from '../components/Alca';
+import { useLargura } from '../lib/larguras';
 import { buscarMensagens, chatDb, nomeDe, pessoasDoChat, type Achado, type Conversa, type PessoaChat, useConversas } from '../lib/chat';
 import { mensagemErro } from '../lib/supabase';
 import { useSessao } from '../lib/sessao';
@@ -139,14 +141,19 @@ export default function Conversas() {
     setAbertos((a) => { const n = new Set(a); if (expandido) n.delete(cid); else n.add(cid); return n; });
     setRecolhidos((a) => { const n = new Set(a); if (expandido) n.add(cid); else n.delete(cid); return n; });
   };
+  const [lLista, setLista, padraoLista] = useLargura('lista');
+  const [lGaveta, setGaveta_, padraoGaveta] = useLargura('gaveta');
+  const alcaGaveta = <Alca lado="esq" largura={lGaveta} aoMudar={setGaveta_} aoPadrao={padraoGaveta} rotulo="Largura do painel da direita" />;
   // Clicar de novo no canal já aberto recolhe ou abre os subcanais; nos outros, abre a conversa.
   const clicar = (c: Conversa, temSubs: boolean, expandido: boolean) => {
     if (c.id === id && temSubs) alternar(c.id, expandido); else nav(`/c/${c.id}`);
   };
 
   return (
-    <div className={`conversas${id ? ' com-aberta' : ''}${gaveta || pagina ? ' com-gaveta' : ''}`}>
+    <div className={`conversas${id ? ' com-aberta' : ''}${gaveta || pagina ? ' com-gaveta' : ''}`}
+      style={{ '--l-lista': `${lLista}px`, '--l-gaveta': `${lGaveta}px` } as React.CSSProperties}>
       <aside className="lista-conversas" aria-label="Conversas">
+        <Alca lado="dir" largura={lLista} aoMudar={setLista} aoPadrao={padraoLista} rotulo="Largura da barra das conversas" />
         <div className="lista-cab">
           <h2>{arquivados ? 'Arquivados' : 'Conversas'}</h2>
           <div className="menu-ancora">
@@ -264,10 +271,10 @@ export default function Conversas() {
         )}
       {gaveta && eu && (
         <GavetaBusca pedido={gaveta} conversas={conversas} pessoas={pessoas} euId={eu.id} lugar={lugar} quando={quando}
-          aoAbrir={abrirAchado} aoFechar={() => setGaveta(null)} />
+          aoAbrir={abrirAchado} aoFechar={() => setGaveta(null)} alca={alcaGaveta} />
       )}
       {pagina && paginaConv && (
-        <PaginaConversa key={pagina} c={paginaConv} todas={conversas} aoFechar={() => setPagina(null)} aoMudar={recarregar} aoGaveta={setGaveta} />
+        <PaginaConversa key={pagina} c={paginaConv} todas={conversas} aoFechar={() => setPagina(null)} aoMudar={recarregar} aoGaveta={setGaveta} alca={alcaGaveta} />
       )}
       {janela === 'grupo' && <NovoGrupo aoFechar={() => setJanela(null)} aoCriar={(cid) => { setJanela(null); recarregar(); nav(`/c/${cid}`); }} />}
       {janela === 'canal' && <NovoCanal aoFechar={() => setJanela(null)} aoCriar={(cid) => { setJanela(null); recarregar(); nav(`/c/${cid}`); }} />}

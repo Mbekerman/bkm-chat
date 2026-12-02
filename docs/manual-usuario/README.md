@@ -20,6 +20,12 @@ Para sair, clique na sua foto no canto de baixo à esquerda e em **Sair**.
 - **Começar:** o **+** no alto da lista tem **Nova conversa** (uma pessoa abre a conversa a dois, que é sempre a mesma; várias pessoas criam um grupo), **Novo grupo** (nome obrigatório, descrição e as pessoas, mesmo uma só; quem cria é o administrador) e **Novo canal** (quem cria é o administrador). Só aparece quem está habilitado no BKM Chat.
 - **Pessoas na barra:** como a agenda do WhatsApp, todas as pessoas habilitadas no chat com quem você ainda não conversou aparecem no fim da lista, em **Pessoas**, por ordem de nome. Um clique abre a conversa com ela. A busca também as encontra.
 
+### Largura das colunas
+
+- A barra das conversas, a thread e o painel da direita (pesquisa e dados da conversa) mudam de largura arrastando a borda entre as colunas; a conversa aberta fica com o resto e nunca menos que 360 px. A borda mostra um traço ao passar o mouse.
+- **Dois cliques** na borda voltam à largura padrão. Com a borda selecionada pelo Tab, as setas mudam a largura.
+- A largura fica guardada no navegador.
+
 ### Escrever
 
 - **Enter** envia; **Shift + Enter** pula a linha.

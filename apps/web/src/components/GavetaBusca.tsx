@@ -12,7 +12,8 @@ const diasAtras = (n: number) => new Date(Date.now() - n * 864e5).toLocaleDateSt
 
 /** Pesquisa estruturada: gaveta à direita com o texto, os filtros e os resultados. Os filtros
  *  são os de chat.buscar; Onde aceita vários lugares ao mesmo tempo. */
-export default function GavetaBusca({ pedido, conversas, pessoas, euId, lugar, quando, aoAbrir, aoFechar }: {
+export default function GavetaBusca({ pedido, conversas, pessoas, euId, lugar, quando, aoAbrir, aoFechar, alca }: {
+  alca?: React.ReactNode;
   pedido: PedidoGaveta; conversas: Conversa[]; pessoas: PessoaChat[]; euId: string;
   lugar: (canal: string) => string; quando: (iso: string) => string;
   aoAbrir: (a: Achado) => void; aoFechar: () => void;
@@ -86,6 +87,7 @@ export default function GavetaBusca({ pedido, conversas, pessoas, euId, lugar, q
 
   return (
     <aside className="gaveta-busca" aria-label="Pesquisa">
+      {alca}
       <header className="gaveta-cab">
         <strong>{pedido.titulo ?? 'Pesquisa'}</strong>
         <button className="btn-icone" aria-label="Fechar pesquisa" onClick={aoFechar}><Icone nome="fechar" /></button>

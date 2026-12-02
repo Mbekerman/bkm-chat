@@ -11,6 +11,8 @@ import { AvatarConversa, quando } from '../pages/Conversas';
 import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Achado, type AnexoNovo, type Conversa, type Membro, type Mensagem } from '../lib/chat';
 import { mensagemErro } from '../lib/supabase';
 import { useSessao } from '../lib/sessao';
+import { useLargura } from '../lib/larguras';
+import Alca from './Alca';
 
 type Janela = 'subcanal' | null;
 
@@ -29,6 +31,7 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGave
   const subs = useMemo(() => (raiz ? todas.filter((x) => x.pai_id === raiz.id).sort((a, b) => (a.nome ?? '').localeCompare(b.nome ?? '', 'pt-BR')) : []), [todas, raiz]);
   const { membros } = useMembros(id);
   const [janela, setJanela] = useState<Janela>(null);
+  const [lFio, setFio, padraoFio] = useLargura('fio');
   const [menu, setMenu] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [fioLido, setFioLido] = useState<{ id: number; n: number } | null>(null);
@@ -70,7 +73,7 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGave
   };
 
   return (
-    <div className={`area-conversa${fio ? ' com-fio' : ''}`}>
+    <div className={`area-conversa${fio ? ' com-fio' : ''}`} style={{ '--l-fio': `${lFio}px` } as React.CSSProperties}>
       <section className="conversa-aberta">
         <header className="conversa-cab">
           <button className="btn-icone so-estreito" aria-label="Voltar" onClick={() => nav('/')}><Icone nome="voltar" /></button>
@@ -129,6 +132,7 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGave
       </section>
       {fio && (
         <aside className="painel-fio" aria-label="Thread">
+          <Alca lado="esq" largura={lFio} aoMudar={setFio} aoPadrao={padraoFio} rotulo="Largura da thread" />
           <header className="conversa-cab">
             <span className="conversa-titulo"><strong>Thread</strong><span className="suave pequeno">{c.nome}</span></span>
             <button className={`btn-icone${lupaFio ? ' ligado' : ''}`} aria-label="Pesquisar na thread" title="Pesquisar na thread"
