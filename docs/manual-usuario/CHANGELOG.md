@@ -23,3 +23,4 @@
 | 2/dez/2026 | #17 | Correção: a localização enviada aparecia como balão vazio. |
 | 2/dez/2026 | #18 | O mapa da localização passa a ser o do Google. |
 | 2/dez/2026 | #19 | Enviar localização mostra a posição na hora e vai refinando enquanto chega uma mais precisa ("Refinando a posição…"); antes esperava uns 10 segundos. |
+| 2/dez/2026 | #20 | Se o Google recusar a imagem do mapa da localização, o cartão mostra o mapa do OpenStreetMap em vez de quebrar. |

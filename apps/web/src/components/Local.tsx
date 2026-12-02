@@ -6,10 +6,20 @@ import { GMAPS_KEY } from '../lib/config';
 
 const MPX0 = 156543.03392; // metros por pixel no zoom 0, no equador
 
-/** Mapa da posição montado com as imagens do OpenStreetMap (sem chave), com o alfinete no centro e
+/** Mapa da posição: o do Google quando há chave e ele aceita; senão o montado com as imagens do OpenStreetMap (sem chave), com o alfinete no centro e
  *  o círculo da precisão. O zoom se ajusta para o círculo caber. O clique abre no Google Maps. */
+// O Google recusou a imagem uma vez (chave sem este site ou sem a API): o resto da sessão usa o OpenStreetMap.
+let googleRecusou = false;
+
 export function MapaLocal({ local, largura = 280, altura = 150 }: { local: Local; largura?: number; altura?: number }) {
-  if (GMAPS_KEY) return <MapaGoogle local={local} largura={largura} altura={altura} />;
+  const [, refazer] = useState(0);
+  if (GMAPS_KEY && !googleRecusou) {
+    return <MapaGoogle local={local} largura={largura} altura={altura} aoFalhar={() => { googleRecusou = true; refazer((n) => n + 1); }} />;
+  }
+  return <MapaOsm local={local} largura={largura} altura={altura} />;
+}
+
+function MapaOsm({ local, largura, altura }: { local: Local; largura: number; altura: number }) {
   const cos = Math.cos((local.lat * Math.PI) / 180);
   const prec = local.precisao ?? 0;
   const z = Math.max(3, Math.min(17, prec > 0 ? Math.floor(Math.log2((MPX0 * cos * (altura / 2)) / (prec * 1.4))) : 16));
@@ -39,7 +49,7 @@ export function MapaLocal({ local, largura = 280, altura = 150 }: { local: Local
 
 /** Mapa do Google (Maps Static), com o alfinete e o círculo da precisão desenhado como polígono.
  *  Mesmo zoom do mapa do OpenStreetMap; imagem em dobro para tela de alta resolução. */
-function MapaGoogle({ local, largura, altura }: { local: Local; largura: number; altura: number }) {
+function MapaGoogle({ local, largura, altura, aoFalhar }: { local: Local; largura: number; altura: number; aoFalhar: () => void }) {
   const cos = Math.cos((local.lat * Math.PI) / 180);
   const prec = local.precisao ?? 0;
   const z = Math.max(3, Math.min(18, prec > 0 ? Math.floor(Math.log2((MPX0 * cos * (altura / 2)) / (prec * 1.4))) : 16));
@@ -59,7 +69,7 @@ function MapaGoogle({ local, largura, altura }: { local: Local; largura: number;
   return (
     <div className="mapa-local" style={{ width: largura, height: altura }}>
       <img className="mapa-google" alt="Mapa da localização" draggable={false} loading="lazy"
-        src={`https://maps.googleapis.com/maps/api/staticmap?${p}`} />
+        src={`https://maps.googleapis.com/maps/api/staticmap?${p}`} onError={aoFalhar} />
     </div>
   );
 }
