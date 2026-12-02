@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import Avatar from './Avatar';
 import Icone from './Icone';
+import Camera from './Camera';
+import { EnviarLocal } from './Local';
+import type { Local } from '../lib/local';
 import { ehImagem, filtrarPessoas, LIMITE_ANEXO, MAX_ANEXOS, nomeDe, subirAnexo, tamanhoLegivel, type AnexoNovo, type Membro } from '../lib/chat';
 
 interface Arquivo { id: string; file: File; previa: string | null; anexo?: AnexoNovo; erro?: string }
@@ -10,7 +13,7 @@ interface Arquivo { id: string; file: File; previa: string | null; anexo?: Anexo
 export default function Compositor({ membros, euId, aoEnviar, inicial = '', mencoesIniciais = [], placeholder, acima, aoCancelar, foco, canalAnexos, soltos }: {
   membros: Membro[];
   euId: string;
-  aoEnviar: (texto: string, mencoes: string[], anexos: AnexoNovo[]) => Promise<boolean>;
+  aoEnviar: (texto: string, mencoes: string[], anexos: AnexoNovo[], local?: Local) => Promise<boolean>;
   /** conversa onde os anexos são guardados; sem ela (editando), não há clipe */
   canalAnexos?: string;
   /** arquivos soltos sobre a conversa (arrastar e soltar), a anexar */
@@ -32,6 +35,14 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const grav = useGravador();
+  const [menuClipe, setMenuClipe] = useState(false);
+  const [janela, setJanela] = useState<'camera' | 'local' | null>(null);
+  useEffect(() => {
+    if (!menuClipe) return;
+    const fora = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.clipe-ancora')) setMenuClipe(false); };
+    document.addEventListener('mousedown', fora);
+    return () => document.removeEventListener('mousedown', fora);
+  }, [menuClipe]);
 
   function anexar(files: File[]) {
     if (!canalAnexos || !files.length) return;
@@ -149,8 +160,20 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
       <div className="compositor-linha">
         {canalAnexos && (
           <>
-            <button className="btn-icone btn-clipe" aria-label="Anexar arquivos" title="Anexar arquivos (ou arraste, ou cole um print)" onClick={() => entrada.current?.click()}><Icone nome="clipe" /></button>
+            <div className="clipe-ancora">
+              <button className={`btn-icone btn-clipe${menuClipe ? ' ligado' : ''}`} aria-label="Anexar" aria-haspopup="menu" aria-expanded={menuClipe}
+                title="Anexar (ou arraste, ou cole um print)" onClick={() => setMenuClipe((v) => !v)}><Icone nome="clipe" /></button>
+              {menuClipe && (
+                <div className="menu menu-clipe" role="menu">
+                  <button role="menuitem" className="menu-item" onClick={() => { setMenuClipe(false); entrada.current?.click(); }}><Icone nome="documento" tam={20} /> Documento ou foto</button>
+                  <button role="menuitem" className="menu-item" onClick={() => { setMenuClipe(false); setJanela('camera'); }}><Icone nome="camera" tam={20} /> Câmera</button>
+                  <button role="menuitem" className="menu-item" onClick={() => { setMenuClipe(false); setJanela('local'); }}><Icone nome="local" tam={20} /> Localização</button>
+                </div>
+              )}
+            </div>
             <input ref={entrada} type="file" multiple hidden onChange={(e) => { anexar(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+            {janela === 'camera' && <Camera aoFechar={() => setJanela(null)} aoUsar={(f) => { setJanela(null); anexar([f]); }} />}
+            {janela === 'local' && <EnviarLocal aoFechar={() => setJanela(null)} aoEnviar={(l) => aoEnviar('', [], [], l)} />}
           </>
         )}
         <textarea ref={ref} rows={1} value={texto} placeholder={placeholder} aria-label={placeholder}

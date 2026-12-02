@@ -38,6 +38,12 @@ Para sair, clique na sua foto no canto de baixo à esquerda e em **Sair**.
 - **Ver:** fotos aparecem na própria conversa; o clique abre em tela cheia, com Baixar, as setas para passar de uma foto a outra e Esc para fechar. Os demais arquivos (PDF, planilha, DWG...) vêm num cartão com o nome e o tamanho; o clique baixa.
 - Só quem está na conversa vê os anexos. Apagar a mensagem apaga os anexos para os outros.
 
+### Câmera e localização
+
+- O **clipe** abre três opções: **Documento ou foto** (escolher arquivos), **Câmera** e **Localização**.
+- **Câmera:** abre a câmera do aparelho numa janela (na primeira vez o navegador pede licença). O botão redondo tira a foto; **Tirar outra** ou **Usar foto**, que a põe acima da caixa, como um anexo, para escrever um texto antes de enviar. Com mais de uma câmera, o botão ao lado troca.
+- **Localização:** pega a posição do aparelho (na primeira vez o navegador pede licença) e mostra no mapa com a precisão; **Enviar localização** manda o cartão com o mapa, que abre no Google Maps. No celular a posição vem do GPS; no computador, do Wi-Fi, e pode errar algumas dezenas de metros. **Atualizar** busca de novo. Na barra lateral a conversa mostra "Localização".
+
 ### Áudio
 
 - Com a caixa de escrever vazia, o botão de enviar vira um **microfone**. O clique começa a gravar (na primeira vez o navegador pede licença para usar o microfone); a linha mostra o tempo, a lixeira para **descartar** e o botão para **enviar**. Até 30 minutos por áudio.

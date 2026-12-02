@@ -57,6 +57,8 @@ export interface Mensagem {
   /** quem está logado favoritou */
   favorita: boolean;
   anexos: Anexo[];
+  /** posição enviada pelo clipe (some com a mensagem apagada) */
+  local: { lat: number; lng: number; precisao?: number | null } | null;
   ultima_resposta_em: string | null;
   mencoes: string[];
 }

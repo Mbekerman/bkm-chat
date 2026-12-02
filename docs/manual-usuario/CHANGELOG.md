@@ -19,3 +19,4 @@
 | 2/dez/2026 | #13 | Mensagem de áudio: o microfone (com a caixa vazia) grava, com Descartar e Enviar; o áudio toca na conversa com velocidade 1x, 1,5x e 2x e Baixar. |
 | 2/dez/2026 | #14 | Largura das colunas: a barra das conversas, a thread e o painel da direita mudam de largura arrastando a borda; dois cliques voltam ao padrão; fica guardada no navegador. |
 | 2/dez/2026 | #15 | Abrir a conversa com alguém sem mandar mensagem não leva mais a pessoa ao topo: ela fica em Pessoas até a primeira mensagem enviada ou recebida. |
+| 2/dez/2026 | #16 | Clipe com **Documento ou foto**, **Câmera** (tirar a foto na hora e enviar) e **Localização** (posição do aparelho num cartão com mapa, que abre no Google Maps). |
