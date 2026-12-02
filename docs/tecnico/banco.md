@@ -32,6 +32,33 @@ Semeados como administradores e habilitados no chat: moises@ e rafael.gava@.
 
 A leitura da lista do Google Workspace (Directory API) entra num PR seguinte.
 
+## Esquema `chat` (conversas)
+
+Migration `20261202000200_chat.sql`. Toda escrita passa por funções `security definer`; o front só lê (RLS: só quem está na conversa).
+
+| Tabela | O quê |
+| --- | --- |
+| `canais` | Toda conversa. `tipo`: `canal` (criado por pessoa), `sistema` (de um objeto de outro sistema: `sistema`, `objeto_tipo`, `objeto_id`, um canal por objeto), `individual` (duas pessoas) e `grupo`. `pai_id` faz o subcanal (só de `canal` ou `sistema`, um nível só, que herda tipo e objeto). `arquivado_em`, `ultima_em` |
+| `membros` | Quem está em cada conversa, com `papel` (`admin` ou `membro`), `na_barra` (canal de sistema só aparece depois de escrever, ser marcado ou Seguir), `lido_ate` (não lidas) e `avisos` (`tudo`, `mencoes`, `nada`). O subcanal tem as mesmas linhas do canal de cima, mantidas por gatilho |
+| `mensagens` | `texto` (nulo depois de apagada), `resposta_a` (citação), `fio_id` (resposta em fio), `editado_em`, `apagado_em` |
+| `versoes` | Texto anterior de cada edição e o texto apagado; só o autor lê |
+| `mencoes` | Quem foi marcado em cada mensagem (só membros da conversa) |
+
+| Função | O quê |
+| --- | --- |
+| `chat.criar_canal(nome, descricao, pessoas)` | Quem cria vira admin |
+| `chat.criar_subcanal(canal, nome, descricao)` | Qualquer membro; nome único no canal |
+| `chat.abrir_conversa(pessoas, nome)` | Uma pessoa: reaproveita a conversa individual; várias: grupo novo |
+| `chat.convidar(canal, pessoas)` | Admin no canal; qualquer membro no grupo; nunca na individual nem no subcanal (convida-se no canal) |
+| `chat.remover(canal, pessoa)` | Sair (qualquer um) ou tirar (admin); o último admin passa a administração antes |
+| `chat.definir_papel`, `chat.renomear`, `chat.arquivar`, `chat.seguir`, `chat.definir_avisos`, `chat.marcar_lido` | Administração e preferências |
+| `chat.enviar(canal, texto, mencoes, resposta_a, fio)` | Membro, canal não arquivado; descarta @ de quem não está na conversa |
+| `chat.editar(mensagem, texto, mencoes)`, `chat.apagar(mensagem)` | Só o autor; guardam o texto anterior em `versoes` |
+| `chat.minhas_conversas()` | A barra lateral: nome a mostrar, não lidas (sem as respostas em fio), menções não lidas, última mensagem |
+| `chat.v_mensagens` | Mensagens com autor, menções e o número de respostas do fio |
+
+Quem usa precisa estar ativo e habilitado no chat (`pessoas.habilitacoes`). Mensagens, membros e canais vão para a publicação do Realtime, que respeita a RLS. O canal de sistema ainda é criado só pelo banco; a ligação com o Terrenos (chave por sistema e lista de quem vê) entra na fase 2.
+
 ## Testes
 
 `bash supabase/tests/run.sh` sobe um Postgres 16 temporário, cria o mínimo do Supabase (`supabase/tests/base_supabase.sql`: papéis, `auth.users`, `auth.uid()`), aplica as migrations e roda `supabase/tests/[0-9]*.sql`. Precisa rodar como usuário sem privilégio de root (o CI usa `sudo -u postgres`).
