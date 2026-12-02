@@ -58,6 +58,16 @@ Passe o mouse sobre a mensagem para ver os botões, ou clique com o **botão dir
 - **Abrir thread:** abre a conversa daquela mensagem num painel à direita, como no Slack. As respostas da thread não enchem a conversa principal: embaixo da mensagem aparece "N respostas", que abre o painel.
 - **Respostas não lidas na thread:** se você escreveu a mensagem, respondeu nela ou foi marcado nela, cada resposta nova conta como não lida no número da barra e aparece em destaque, com o número, no "N respostas" da mensagem. Abrir a thread marca como lida. Ler a conversa não lê a thread.
 
+### Encaminhar
+
+Para mandar uma ou mais mensagens a outra pessoa, grupo ou canal, clique com o **botão direito** na mensagem (ou passe o mouse e use a seta curva) e escolha **Encaminhar**. A mensagem fica marcada e aparece uma bolinha ao lado de cada uma: clique nas outras que quiser levar junto. Na barra de baixo, **Encaminhar** abre a lista de conversas, grupos, canais e pessoas; marque um ou vários destinos e confirme. Esc ou o X cancelam.
+
+- Vão o texto, as fotos e arquivos e a localização. Não vão as marcações com @, a citação nem a thread.
+- Se a mensagem foi escrita por outra pessoa, ela chega com o aviso **Encaminhada**. Se foi você quem a escreveu primeiro, chega sem o aviso, mesmo que tenha passado por outras conversas antes.
+- Mensagem encaminhada de outra pessoa não se edita (dá para apagar a sua cópia). Mensagem apagada não se encaminha.
+- Com um destino só, o chat abre aquela conversa; com vários, avisa quantas receberam.
+- Só aparecem as conversas onde você pode escrever (canal arquivado e canal em que só o administrador escreve ficam de fora).
+
 ### Mensagens favoritas
 
 - No menu da mensagem (botão direito) ou na barra de ações, **Favoritar** põe uma estrela na mensagem, que aparece ao lado da hora; **Desfavoritar** tira. A estrela é só sua.
