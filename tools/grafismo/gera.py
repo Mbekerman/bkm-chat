@@ -39,33 +39,48 @@ I['gancho'] = '<path d="M20 2v14"/><rect x="15" y="16" width="10" height="6" rx=
 I['rolo_pintura'] = '<rect x="6" y="6" width="24" height="9" rx="3"/><path d="M30 10h4v10H19v6"/><rect x="16" y="26" width="6" height="12" rx="2"/>'
 I['predio_alto'] = '<path d="M14 38V8l6-6 6 6v30"/>' + ''.join(f'<path d="M17 {y}h6"/>' for y in (12,17,22,27,32)) + '<path d="M8 38h24"/>'
 W = 600
-random.seed(7)
+random.seed(11)
 nomes = list(I)
+# Tres tamanhos, como no WhatsApp: desenhos grandes, medios e bem pequenos entre eles.
+# Encaixe aleatorio sem encostar (distancia medida com o fundo repetido nas bordas).
+TAM = [  # (quantos, escala min, max, raio, so enfeites?)
+    (16, 1.45, 1.85, 30, False),
+    (60, .85, 1.1, 18, False),
+    (150, .32, .55, 7.5, None),
+]
 pts = []
-# grade com jitter, sem sobrepor
-cel = 48
-for gy in range(W // cel):
-    for gx in range(W // cel):
-        x = gx * cel + cel/2 + random.uniform(-9, 9) + (cel/2 if gy % 2 else 0)
-        y = gy * cel + cel/2 + random.uniform(-7, 7)
-        pts.append((x % W, y))
-random.shuffle(nomes)
-out = []
+def livre(x, y, r):
+    for (px, py, pr, *_) in pts:
+        dx = abs(px - x); dx = min(dx, W - dx)
+        dy = abs(py - y); dy = min(dy, W - dy)
+        if dx * dx + dy * dy < (r + pr + 3) ** 2: return False
+    return True
 k = 0
-for (x, y) in pts:
-    if random.random() < .34:
-        body = random.choice(filler); s = random.uniform(.45, .8)
-    else:
-        body = I[nomes[k % len(nomes)]]; k += 1; s = random.uniform(.8, 1.15)
-    r = random.uniform(-30, 30)
+random.shuffle(nomes)
+for (n, s0, s1, r, enf) in TAM:
+    feitos = 0; tent = 0
+    while feitos < n and tent < 40000:
+        tent += 1
+        x, y = random.uniform(0, W), random.uniform(0, W)
+        s = random.uniform(s0, s1); rr = r * s / s0
+        if not livre(x, y, rr): continue
+        if enf is None and random.random() < .45:
+            body = I[nomes[(k * 7) % len(nomes)]]; k += 1
+        elif enf is None:
+            body = random.choice(filler); s *= 1.5
+        else:
+            body = I[nomes[k % len(nomes)]]; k += 1
+        pts.append((x, y, rr, s, random.uniform(-28, 28), body)); feitos += 1
+out = []
+for (x, y, rr, s, rot, body) in pts:
     for dx in (-W, 0, W):
         for dy in (-W, 0, W):
             X, Y = x + dx, y + dy
-            if -40 < X < W + 40 and -40 < Y < W + 40:
-                out.append(f'<g transform="translate({X:.1f} {Y:.1f}) rotate({r:.0f}) scale({s:.2f}) translate(-20 -20)">{body}</g>')
+            if -45 < X < W + 45 and -45 < Y < W + 45:
+                out.append(f'<g transform="translate({X:.1f} {Y:.1f}) rotate({rot:.0f}) scale({s:.2f}) translate(-20 -20)" stroke-width="{1.15/s:.2f}">{body}</g>')
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{W}" viewBox="0 0 {W} {W}">
 <!-- Desenhos de construção em linha fina, tom sobre tom, para o fundo das conversas (como o fundo do WhatsApp). -->
-<filter id="mao" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter>
+<filter id="mao" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
 <g fill="none" stroke="#dde3ec" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" filter="url(#mao)">
 {chr(10).join(out)}
 </g></svg>'''
