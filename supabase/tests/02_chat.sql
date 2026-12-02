@@ -186,7 +186,16 @@ end $$;
 -- canal de sistema não se renomeia pelo chat; dois níveis só
 select pg_temp.erro($$select chat.renomear('00000000-0000-0000-0000-0000000000a1', 'x')$$, '42501');
 
--- 11. Sem login, nada.
+-- 11. Lista para escolher: só habilitados no chat (o Arnon não está); quem não está habilitado não vê.
+select pg_temp.como('00000000-0000-0000-0000-000000000004');
+do $$ begin
+  if (select count(*) from chat.pessoas_do_chat()) <> 4 or exists (select 1 from chat.pessoas_do_chat() where email like 'arnon%') then
+    raise exception 'pessoas do chat: %', (select string_agg(email, ',') from chat.pessoas_do_chat()); end if;
+end $$;
+select pg_temp.como('00000000-0000-0000-0000-000000000002');
+do $$ begin if exists (select 1 from chat.pessoas_do_chat()) then raise exception 'não habilitado viu a lista'; end if; end $$;
+
+-- 12. Sem login, nada.
 select pg_temp.admin();
 set role anon;
 select pg_temp.erro($$select 1 from chat.mensagens$$, '42501');

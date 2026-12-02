@@ -483,6 +483,17 @@ returns table (
    order by c.ultima_em desc
 $$;
 
+-- Quem pode entrar numa conversa: pessoas ativas e habilitadas no chat (para escolher e convidar).
+create function chat.pessoas_do_chat()
+returns table (id uuid, nome text, email text, foto_url text)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.nome, p.email, p.foto_url
+    from pessoas.pessoas p join pessoas.habilitacoes h on h.pessoa_id = p.id and h.sistema = 'chat'
+   where p.ativo and exists (select 1 from pessoas.pessoas e join pessoas.habilitacoes he on he.pessoa_id = e.id and he.sistema = 'chat'
+                              where e.usuario_id = auth.uid() and e.ativo)
+   order by coalesce(p.nome, p.email)
+$$;
+
 -- Mensagens com autor e o número de respostas do fio (RLS: só membros).
 create view chat.v_mensagens with (security_invoker = true) as
   select x.id, x.canal_id, x.autor_id, p.nome as autor_nome, p.email as autor_email, p.foto_url as autor_foto,
@@ -520,7 +531,7 @@ grant execute on function
   chat.definir_papel(uuid, uuid, text), chat.renomear(uuid, text, text), chat.arquivar(uuid, boolean),
   chat.seguir(uuid, boolean), chat.definir_avisos(uuid, text), chat.marcar_lido(uuid, bigint),
   chat.enviar(uuid, text, uuid[], bigint, bigint), chat.editar(bigint, text, uuid[]), chat.apagar(bigint),
-  chat.minhas_conversas()
+  chat.minhas_conversas(), chat.pessoas_do_chat()
 to authenticated;
 
 -- Tempo real: mensagens, membros e canais anunciados pelo Realtime, que respeita a RLS.

@@ -1,0 +1,311 @@
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import Avatar from './Avatar';
+import Icone from './Icone';
+import Compositor from './Compositor';
+import { Membros, NovoSubcanal, Renomear } from './Janelas';
+import { AvatarConversa, quando } from '../pages/Conversas';
+import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Conversa, type Membro, type Mensagem } from '../lib/chat';
+import { mensagemErro } from '../lib/supabase';
+import { useSessao } from '../lib/sessao';
+
+type Janela = 'membros' | 'subcanal' | 'renomear' | null;
+
+/** A conversa aberta: cabeçalho (com os subcanais do canal em chips), mensagens ao vivo, caixa de
+ *  escrever e, quando aberto, o fio de respostas num painel à direita (?fio=N no endereço). */
+export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id: string; conversa: Conversa | null; todas: Conversa[]; aoMudar: () => void }) {
+  const { eu } = useSessao();
+  const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const fio = params.get('fio') ? Number(params.get('fio')) : null;
+  const raiz = c?.pai_id ? todas.find((x) => x.id === c.pai_id) ?? null : c;
+  const subs = useMemo(() => (raiz ? todas.filter((x) => x.pai_id === raiz.id).sort((a, b) => (a.nome ?? '').localeCompare(b.nome ?? '', 'pt-BR')) : []), [todas, raiz]);
+  const { membros, recarregar: recarregarMembros } = useMembros(id);
+  const [janela, setJanela] = useState<Janela>(null);
+  const [menu, setMenu] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  if (!c || !raiz || !eu) {
+    return <section className="conversa-aberta vazio-pagina"><p className="suave">{todas.length ? 'Conversa não encontrada ou você não está nela.' : 'Carregando…'}</p></section>;
+  }
+
+  const ehCanal = raiz.tipo === 'canal' || raiz.tipo === 'sistema';
+  const souAdmin = raiz.papel === 'admin';
+  const titulo = c.pai_id ? `${raiz.nome} › ${c.nome}` : c.nome ?? 'Conversa';
+  const sub = c.tipo === 'individual' ? membros.find((m) => m.id !== eu.id)?.email
+    : c.descricao ?? `${membros.length} ${membros.length === 1 ? 'pessoa' : 'pessoas'}`;
+
+  async function rpc(fn: string, args: Record<string, unknown>) {
+    setMenu(false); setErro(null);
+    const { error } = await chatDb().rpc(fn, args);
+    if (error) setErro(mensagemErro(error)); else aoMudar();
+    return !error;
+  }
+
+  const abrirFio = (m: number | null) => { const p = new URLSearchParams(params); if (m) p.set('fio', String(m)); else p.delete('fio'); setParams(p); };
+
+  return (
+    <div className={`area-conversa${fio ? ' com-fio' : ''}`}>
+      <section className="conversa-aberta">
+        <header className="conversa-cab">
+          <button className="btn-icone so-estreito" aria-label="Voltar" onClick={() => nav('/')}><Icone nome="voltar" /></button>
+          <AvatarConversa c={raiz} tam={40} />
+          <button className="conversa-titulo" onClick={() => setJanela('membros')}>
+            <strong>{titulo}</strong>
+            <span className="suave pequeno">{sub}</span>
+          </button>
+          <div className="menu-ancora">
+            <button className="btn-icone" aria-label="Mais opções" onClick={() => setMenu((v) => !v)}><Icone nome="menu" /></button>
+            {menu && (
+              <div className="menu menu-baixo direita" role="menu" onMouseLeave={() => setMenu(false)}>
+                <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('membros'); }}><Icone nome="pessoas" tam={20} /> Pessoas</button>
+                {ehCanal && !raiz.arquivado && <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('subcanal'); }}><Icone nome="canal" tam={20} /> Novo subcanal</button>}
+                {((ehCanal && souAdmin && !(c.tipo === 'sistema' && !c.pai_id)) || c.tipo === 'grupo') && (
+                  <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('renomear'); }}><Icone nome="editar" tam={20} /> Nome e descrição</button>
+                )}
+                {raiz.tipo === 'sistema' && (
+                  <button role="menuitem" className="menu-item" onClick={() => rpc('seguir', { p_canal: raiz.id, p_sim: !raiz.na_barra })}>
+                    <Icone nome="seguir" tam={20} /> {raiz.na_barra ? 'Deixar de seguir' : 'Seguir'}</button>
+                )}
+                {ehCanal && souAdmin && (
+                  <button role="menuitem" className="menu-item" onClick={() => rpc('arquivar', { p_canal: raiz.id, p_sim: !raiz.arquivado })}>
+                    <Icone nome="arquivo" tam={20} /> {raiz.arquivado ? 'Desarquivar' : 'Arquivar canal'}</button>
+                )}
+                {raiz.tipo !== 'individual' && (
+                  <button role="menuitem" className="menu-item" onClick={async () => { if (await rpc('remover', { p_canal: raiz.id, p_pessoa: eu.id })) nav('/'); }}>
+                    <Icone nome="sair" tam={20} /> Sair {raiz.tipo === 'grupo' ? 'do grupo' : 'do canal'}</button>
+                )}
+              </div>
+            )}
+          </div>
+        </header>
+        {ehCanal && (subs.length > 0 || !raiz.arquivado) && (
+          <nav className="chips-sub" aria-label="Subcanais">
+            <button className={`chip-filtro${!c.pai_id ? ' ativo' : ''}`} onClick={() => nav(`/c/${raiz.id}`)}>
+              Geral{raiz.nao_lidas > 0 && <span className="selo-nao-lidas">{raiz.nao_lidas}</span>}</button>
+            {subs.map((s) => (
+              <button key={s.id} className={`chip-filtro${s.id === c.id ? ' ativo' : ''}`} onClick={() => nav(`/c/${s.id}`)}>
+                {s.nome}{s.nao_lidas > 0 && <span className="selo-nao-lidas">{s.nao_lidas}</span>}</button>
+            ))}
+            {!raiz.arquivado && <button className="chip-filtro novo" onClick={() => setJanela('subcanal')}><Icone nome="mais" tam={16} /> Subcanal</button>}
+          </nav>
+        )}
+        {erro && <div className="faixa-erro">{erro}<button className="btn-icone" onClick={() => setErro(null)} aria-label="Fechar"><Icone nome="fechar" tam={18} /></button></div>}
+        <Fluxo canal={c} membros={membros} arquivado={raiz.arquivado} podeDesarquivar={ehCanal && souAdmin}
+          aoDesarquivar={() => rpc('arquivar', { p_canal: raiz.id, p_sim: false })} aoAbrirFio={abrirFio} />
+      </section>
+      {fio && (
+        <aside className="painel-fio" aria-label="Thread">
+          <header className="conversa-cab">
+            <span className="conversa-titulo"><strong>Thread</strong><span className="suave pequeno">{c.nome}</span></span>
+            <button className="btn-icone" aria-label="Fechar thread" onClick={() => abrirFio(null)}><Icone nome="fechar" /></button>
+          </header>
+          <Fluxo key={fio} canal={c} membros={membros} fio={fio} arquivado={raiz.arquivado} podeDesarquivar={false} aoDesarquivar={() => undefined} aoAbrirFio={abrirFio} />
+        </aside>
+      )}
+      {janela === 'membros' && <Membros c={c} raiz={raiz} membros={membros} aoFechar={() => setJanela(null)} aoMudar={() => { recarregarMembros(); aoMudar(); }} />}
+      {janela === 'subcanal' && <NovoSubcanal pai={raiz} aoFechar={() => setJanela(null)} aoCriar={(sid) => { setJanela(null); aoMudar(); nav(`/c/${sid}`); }} />}
+      {janela === 'renomear' && <Renomear c={c} aoFechar={() => { setJanela(null); aoMudar(); }} />}
+    </div>
+  );
+}
+
+/** Lista de mensagens (da conversa ou de um fio) com a caixa de escrever embaixo. */
+function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesarquivar, aoAbrirFio }: {
+  canal: Conversa; membros: Membro[]; fio?: number | null; arquivado: boolean; podeDesarquivar: boolean;
+  aoDesarquivar: () => void; aoAbrirFio: (id: number | null) => void;
+}) {
+  const { eu } = useSessao();
+  const { msgs, carregando, temMais, maisAntigas, erro } = useMensagens(canal.id, fio);
+  const [respondendo, setRespondendo] = useState<Mensagem | null>(null);
+  const [editando, setEditando] = useState<Mensagem | null>(null);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [foco, setFoco] = useState(0);
+  const rolagem = useRef<HTMLDivElement>(null);
+  const noFim = useRef(true);
+  const porId = useMemo(() => new Map(msgs.map((m) => [m.id, m])), [msgs]);
+
+  // Rola para o fim ao abrir e quando chega mensagem com a pessoa já no fim.
+  useLayoutEffect(() => {
+    const r = rolagem.current;
+    if (r && noFim.current) r.scrollTop = r.scrollHeight;
+  }, [msgs]);
+
+  // Marca como lido até a última mensagem vista.
+  const ultima = msgs.length ? msgs[msgs.length - 1]!.id : 0;
+  useEffect(() => {
+    if (!ultima || fio) return;
+    const marcar = () => { if (document.visibilityState === 'visible') chatDb().rpc('marcar_lido', { p_canal: canal.id, p_ate: ultima }); };
+    marcar();
+    document.addEventListener('visibilitychange', marcar);
+    return () => document.removeEventListener('visibilitychange', marcar);
+  }, [ultima, canal.id, fio]);
+
+  async function enviar(texto: string, mencoes: string[]) {
+    setFalha(null);
+    const { error } = editando
+      ? await chatDb().rpc('editar', { p_mensagem: editando.id, p_texto: texto, p_mencoes: mencoes })
+      : await chatDb().rpc('enviar', { p_canal: canal.id, p_texto: texto, p_mencoes: mencoes, p_resposta_a: respondendo?.id ?? null, p_fio: fio });
+    if (error) { setFalha(mensagemErro(error)); return false; }
+    noFim.current = true;
+    setRespondendo(null); setEditando(null);
+    return true;
+  }
+
+  async function apagar(m: Mensagem) {
+    if (!window.confirm('Apagar esta mensagem? Ela fica como "Mensagem apagada" para todos.')) return;
+    const { error } = await chatDb().rpc('apagar', { p_mensagem: m.id });
+    if (error) setFalha(mensagemErro(error));
+  }
+
+  const irPara = (mid: number) => {
+    const el = document.getElementById(`m${fio ?? ''}-${mid}`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.remove('acesa'); void el.offsetWidth; el.classList.add('acesa');
+  };
+
+  return (
+    <>
+      <div className="mensagens" ref={rolagem} onScroll={(e) => { const r = e.currentTarget; noFim.current = r.scrollHeight - r.scrollTop - r.clientHeight < 80; }}>
+        {temMais && <button className="btn texto antigas" onClick={() => { noFim.current = false; maisAntigas(); }}>Mensagens anteriores</button>}
+        {carregando && <div className="suave centro">Carregando…</div>}
+        {erro && <div className="erro centro">{erro}</div>}
+        {!carregando && !msgs.length && <div className="vazio-conversa suave">{arquivado ? 'Canal arquivado, sem mensagens.' : 'Nenhuma mensagem ainda. Escreva a primeira.'}</div>}
+        {msgs.map((m, i) => {
+          const ant = msgs[i - 1];
+          const novoDia = !ant || new Date(ant.criado_em).toDateString() !== new Date(m.criado_em).toDateString();
+          const seguida = !novoDia && ant && ant.autor_id === m.autor_id && !m.resposta_a
+            && new Date(m.criado_em).getTime() - new Date(ant.criado_em).getTime() < 5 * 60_000;
+          return (
+            <Fragment key={m.id}>
+              {fio && i === 1 && <div className="dia fio-sep"><span>{msgs.length - 1} {msgs.length === 2 ? 'resposta' : 'respostas'}</span></div>}
+              {novoDia && <div className="dia"><span>{dia(m.criado_em)}</span></div>}
+              <Balao m={m} minha={m.autor_id === eu?.id} seguida={!!seguida} mostrarNome={canal.tipo !== 'individual'}
+                citada={m.resposta_a ? porId.get(m.resposta_a) ?? null : null} membros={membros} idDom={`m${fio ?? ''}-${m.id}`}
+                emFio={!!fio} somenteLeitura={arquivado}
+                aoResponder={() => { setEditando(null); setRespondendo(m); setFoco((f) => f + 1); }}
+                aoFio={() => aoAbrirFio(m.id)} aoEditar={() => { setRespondendo(null); setEditando(m); setFoco((f) => f + 1); }}
+                aoApagar={() => apagar(m)} aoIrPara={irPara} />
+            </Fragment>
+          );
+        })}
+      </div>
+      {falha && <div className="faixa-erro">{falha}<button className="btn-icone" onClick={() => setFalha(null)} aria-label="Fechar"><Icone nome="fechar" tam={18} /></button></div>}
+      {arquivado ? (
+        <div className="faixa-arquivado">
+          <Icone nome="arquivo" tam={20} /> Canal arquivado: dá para ler, não para escrever.
+          {podeDesarquivar && <button className="btn texto" onClick={aoDesarquivar}>Desarquivar</button>}
+        </div>
+      ) : (
+        <Compositor membros={membros} euId={eu?.id ?? ''} aoEnviar={enviar} foco={foco}
+          inicial={editando?.texto ?? ''} mencoesIniciais={editando?.mencoes ?? []}
+          placeholder={fio ? 'Responder na thread' : editando ? 'Editar mensagem' : 'Mensagem'}
+          aoCancelar={editando || respondendo ? () => { setEditando(null); setRespondendo(null); } : undefined}
+          acima={(respondendo || editando) && (
+            <div className="compositor-acima">
+              <div className="citacao">
+                <strong>{editando ? 'Editando' : `Respondendo a ${primeiroNome({ nome: respondendo!.autor_nome, email: respondendo!.autor_email })}`}</strong>
+                <span>{(editando ?? respondendo)!.texto}</span>
+              </div>
+              <button className="btn-icone" aria-label="Cancelar" onClick={() => { setEditando(null); setRespondendo(null); }}><Icone nome="fechar" tam={20} /></button>
+            </div>
+          )} />
+      )}
+    </>
+  );
+}
+
+function dia(iso: string) {
+  const d = new Date(iso); const h = new Date();
+  const dias = Math.floor((new Date(h.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 864e5);
+  if (dias === 0) return 'Hoje';
+  if (dias === 1) return 'Ontem';
+  return d.toLocaleDateString('pt-BR', { weekday: dias < 7 ? 'long' : undefined, day: '2-digit', month: 'long', year: d.getFullYear() === h.getFullYear() ? undefined : 'numeric' });
+}
+
+function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, somenteLeitura, aoResponder, aoFio, aoEditar, aoApagar, aoIrPara }: {
+  m: Mensagem; minha: boolean; seguida: boolean; mostrarNome: boolean; citada: Mensagem | null; membros: Membro[]; idDom: string;
+  emFio: boolean; somenteLeitura: boolean; aoResponder: () => void; aoFio: () => void; aoEditar: () => void; aoApagar: () => void; aoIrPara: (id: number) => void;
+}) {
+  const apagada = !!m.apagado_em;
+  const autor = { nome: m.autor_nome, email: m.autor_email };
+  const hora = new Date(m.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!ctx) return;
+    const fechar = () => setCtx(null);
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setCtx(null); };
+    document.addEventListener('mousedown', fechar); document.addEventListener('keydown', esc);
+    document.addEventListener('scroll', fechar, true);
+    return () => { document.removeEventListener('mousedown', fechar); document.removeEventListener('keydown', esc); document.removeEventListener('scroll', fechar, true); };
+  }, [ctx]);
+  const acao = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); setCtx(null); f(); };
+  return (
+    <div id={idDom} className={`linha-msg${minha ? ' minha' : ''}${seguida ? ' seguida' : ''}${ctx ? ' com-menu' : ''}`}
+      onContextMenu={(e) => { if (apagada) return; e.preventDefault(); setCtx({ x: Math.min(e.clientX, window.innerWidth - 240), y: Math.min(e.clientY, window.innerHeight - 260) }); }}>
+      {ctx && (
+        <div className="menu menu-ctx" role="menu" style={{ left: ctx.x, top: ctx.y }} onMouseDown={(e) => e.stopPropagation()}>
+          {!somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoResponder)}><Icone nome="responder" tam={20} /> Responder</button>}
+          {!somenteLeitura && !emFio && <button role="menuitem" className="menu-item" onClick={acao(aoFio)}><Icone nome="fio" tam={20} /> Abrir thread</button>}
+          <button role="menuitem" className="menu-item" onClick={acao(() => navigator.clipboard?.writeText(m.texto ?? ''))}><Icone nome="copiar" tam={20} /> Copiar texto</button>
+          {minha && !somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoEditar)}><Icone nome="editar" tam={20} /> Editar</button>}
+          {minha && !somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoApagar)}><Icone nome="apagar" tam={20} /> Apagar</button>}
+        </div>
+      )}
+      {!minha && (seguida ? <span className="avatar-vago" /> : <Avatar nome={nomeDe(autor)} foto={m.autor_foto} tam={32} />)}
+      <div className="balao-col">
+        <div className={`balao${apagada ? ' apagada' : ''}`}>
+          {mostrarNome && !minha && !seguida && <div className="balao-autor">{nomeDe(autor)}</div>}
+          {citada && (
+            <button className="citacao" onClick={() => aoIrPara(citada.id)}>
+              <strong>{citada.autor_id === m.autor_id && minha ? 'Você' : nomeDe({ nome: citada.autor_nome, email: citada.autor_email })}</strong>
+              <span>{citada.apagado_em ? 'Mensagem apagada' : citada.texto}</span>
+            </button>
+          )}
+          <div className="balao-texto">
+            {apagada ? <em>Mensagem apagada</em> : <Texto texto={m.texto ?? ''} mencoes={m.mencoes} membros={membros} />}
+            <span className="balao-hora">{m.editado_em && !apagada ? 'editada · ' : ''}{hora}</span>
+          </div>
+        </div>
+        {!emFio && m.respostas > 0 && (
+          <button className="link-fio" onClick={aoFio}>
+            <Icone nome="fio" tam={16} /> {m.respostas} {m.respostas === 1 ? 'resposta' : 'respostas'}
+            {m.ultima_resposta_em && <span className="suave"> · última {quando(m.ultima_resposta_em).toLowerCase()}</span>}
+          </button>
+        )}
+      </div>
+      {!apagada && (
+        <div className="acoes-msg" role="toolbar" aria-label="Ações da mensagem">
+          {!somenteLeitura && <button className="btn-icone" title="Responder" aria-label="Responder" onClick={aoResponder}><Icone nome="responder" tam={18} /></button>}
+          {!somenteLeitura && !emFio && <button className="btn-icone" title="Abrir thread" aria-label="Abrir thread" onClick={aoFio}><Icone nome="fio" tam={18} /></button>}
+          <button className="btn-icone" title="Copiar texto" aria-label="Copiar texto" onClick={() => navigator.clipboard?.writeText(m.texto ?? '')}><Icone nome="copiar" tam={18} /></button>
+          {minha && !somenteLeitura && <button className="btn-icone" title="Editar" aria-label="Editar" onClick={aoEditar}><Icone nome="editar" tam={18} /></button>}
+          {minha && !somenteLeitura && <button className="btn-icone" title="Apagar" aria-label="Apagar" onClick={aoApagar}><Icone nome="apagar" tam={18} /></button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Texto com os @ das pessoas marcadas destacados e os links clicáveis. */
+function Texto({ texto, mencoes, membros }: { texto: string; mencoes: string[]; membros: Membro[] }) {
+  const nomes = mencoes.map((id) => membros.find((x) => x.id === id)).filter((x): x is Membro => !!x)
+    .map((p) => `@${nomeDe(p)}`).sort((a, b) => b.length - a.length);
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const partes = [...nomes.map(esc), 'https?://[^\\s]+'];
+  const re = new RegExp(`(${partes.join('|')})`, 'g');
+  const out: ReactNode[] = [];
+  let ultimo = 0; let k = 0;
+  for (const mm of texto.matchAll(re)) {
+    const i = mm.index ?? 0;
+    if (i > ultimo) out.push(texto.slice(ultimo, i));
+    const t = mm[0];
+    out.push(t.startsWith('@')
+      ? <span key={k++} className="mencao">{t}</span>
+      : <a key={k++} href={t} target="_blank" rel="noreferrer noopener">{t}</a>);
+    ultimo = i + t.length;
+  }
+  if (ultimo < texto.length) out.push(texto.slice(ultimo));
+  return <>{out}</>;
+}
