@@ -15,6 +15,7 @@ import { useLargura } from '../lib/larguras';
 import Alca from './Alca';
 import CartaoLocal from './Local';
 import Encaminhar from './Encaminhar';
+import MenuTema from './MenuTema';
 import type { Local } from '../lib/local';
 
 type Janela = 'subcanal' | null;
@@ -111,6 +112,8 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGave
                   <button role="menuitem" className="menu-item" onClick={async () => { if (await rpc('remover', { p_canal: raiz.id, p_pessoa: eu.id })) nav('/'); }}>
                     <Icone nome="sair" tam={20} /> Sair {raiz.tipo === 'grupo' ? 'do grupo' : 'do canal'}</button>
                 )}
+                <div className="menu-divisor" />
+                <MenuTema aoEscolher={() => setMenu(false)} />
               </div>
             )}
           </div>

@@ -12,7 +12,14 @@
     <meta name="supabase-key" content='{% env "SUPABASE_KEY" %}' />
     <meta name="bkm-ambiente" content='{% env "AMBIENTE" %}' />
     <meta name="gmaps-key" content='{% env "GOOGLE_MAPS_KEY" %}' />
+    <meta name="theme-color" content="#f8fafd" />
     <title>BKM Chat</title>
+    <script>
+      // tema antes de a página aparecer (ver src/lib/tema.ts)
+      try { var t = localStorage.getItem('bkm-chat-tema');
+        if (t === 'escuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.tema = 'escuro';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

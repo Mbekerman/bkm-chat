@@ -442,3 +442,43 @@ body.redimensionando, body.redimensionando * { cursor: col-resize !important; us
 .balao-encaminhada { display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-style: italic; color: var(--m-on-var); margin-bottom: 2px; }
 .linha-msg.minha .balao-encaminhada { color: inherit; opacity: .75; }
 .faixa-ok { display: flex; align-items: center; gap: 8px; background: #c4eed0; color: #072711; padding: 8px 16px; }
+.lista-cab h2 { flex: 1; }
+.menu-titulo { padding: 8px 16px 4px; font-size: 12px; font-weight: 500; color: var(--m-on-var); }
+.menu-marca { width: 20px; display: inline-grid; place-items: center; color: var(--m-primary); }
+.menu-divisor { height: 1px; background: var(--m-outline-var); margin: 8px 0; }
+
+/* Tema escuro: o esquema escuro do Material 3 (o do Gmail e do Drive), como no BKM Terrenos.
+   Ligado por html[data-tema="escuro"] (src/lib/tema.ts); a escolha fica nos três pontinhos. */
+html[data-tema="escuro"] {
+  color-scheme: dark;
+  --m-primary: #a8c7fa; --m-on-primary: #062e6f; --m-pc: #0f4a85; --m-on-pc: #d3e3fd;
+  --m-sc: #004a77; --m-on-sc: #c2e7ff;
+  --m-surface: #131314; --m-sc-low: #0e0e0f; --m-sc-high: #282a2c; --m-card: #1e1f20;
+  --m-on-surface: #e3e3e3; --m-on-var: #c4c7c5; --m-outline: #8e918f; --m-outline-var: #444746;
+  --critico: #f2b8b5; --m-error: #f2b8b5;
+}
+html[data-tema="escuro"] .mensagens { background-image: url('/grafismo-escuro.svg'); }
+html[data-tema="escuro"] .balao { background: #242527; box-shadow: none; }
+html[data-tema="escuro"] .linha-msg.minha .balao { background: var(--m-pc); }
+html[data-tema="escuro"] .btn-icone:hover:not(:disabled), html[data-tema="escuro"] .rail-item:hover .rail-pilula,
+html[data-tema="escuro"] .menu-item:hover, html[data-tema="escuro"] .btn-sub:hover { background: rgba(227,227,227,.08); }
+html[data-tema="escuro"] .chip-filtro:hover { background: rgba(227,227,227,.06); }
+html[data-tema="escuro"] .selo-nao-lidas, html[data-tema="escuro"] .selo-mencao, html[data-tema="escuro"] .btn-enviar { color: var(--m-on-primary); }
+html[data-tema="escuro"] .menu, html[data-tema="escuro"] .janela { background: #2b2c2e; }
+html[data-tema="escuro"] .avatar-conversa.sistema { background: #0f5223; color: #c4eed0; }
+html[data-tema="escuro"] .avatar-conversa.grupo { background: #4a4458; color: #e8def8; }
+html[data-tema="escuro"] .balao-autor { color: #d0bcff; }
+html[data-tema="escuro"] .mencao, html[data-tema="escuro"] .linha-msg.minha .mencao { color: #a8c7fa; }
+html[data-tema="escuro"] .balao a { color: #a8c7fa; }
+html[data-tema="escuro"] .link-fio.nova { background: #0f4a85; color: #d3e3fd; }
+html[data-tema="escuro"] .link-fio.nova:hover { background: #155696; }
+html[data-tema="escuro"] .faixa-erro { background: #8c1d18; color: #ffdad6; }
+html[data-tema="escuro"] .faixa-ok { background: #0f5223; color: #c4eed0; }
+html[data-tema="escuro"] .anexo-ext { background: #0f4a85; color: #d3e3fd; }
+html[data-tema="escuro"] .selo-dev { background: #5c4300; color: #ffdf99; }
+html[data-tema="escuro"] mark { background: #7a5900; color: #fff; }
+html[data-tema="escuro"] .aviso-ok { color: #6dd58c; }
+html[data-tema="escuro"] .linha-acao.perigo .avatar-acao { background: #8c1d18; }
+html[data-tema="escuro"] .campo input, html[data-tema="escuro"] .campo textarea { background: transparent; }
+html[data-tema="escuro"] .linha-msg.selecionada { background: rgba(168,199,250,.12); }
+html[data-tema="escuro"] .logo-grande, html[data-tema="escuro"] .logo { filter: brightness(0) invert(.92); }

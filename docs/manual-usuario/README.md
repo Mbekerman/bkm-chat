@@ -104,6 +104,10 @@ O nome ou a foto no alto da conversa (ou **Dados do grupo** / **Dados do canal**
 
 O menu ⋮ tem também **Novo subcanal**, **Mensagens favoritas** e **Pesquisar com filtros**.
 
+### Modo escuro
+
+Nos **três pontinhos** ao lado do + da barra das conversas (ou nos três pontinhos de qualquer conversa aberta), em **Tema**, escolha Claro, Escuro ou Automático (segue o tema do computador ou do celular). A escolha fica guardada no navegador.
+
 ## Pessoas (só administrador)
 
 O item **Pessoas** na barra da esquerda lista todos os e-mails da BKM e em quais sistemas cada pessoa está habilitada (BKM Chat, BKM Terrenos, ERP).

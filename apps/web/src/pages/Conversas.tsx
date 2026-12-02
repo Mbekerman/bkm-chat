@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Avatar from '../components/Avatar';
 import Icone from '../components/Icone';
+import MenuTema from '../components/MenuTema';
 import ConversaAberta from '../components/Conversa';
 import { NovaConversa, NovoCanal, NovoGrupo } from '../components/Janelas';
 import PaginaConversa from '../components/PaginaConversa';
@@ -43,6 +44,7 @@ export default function Conversas() {
   const [busca, setBusca] = useState('');
   const [arquivados, setArquivados] = useState(false);
   const [menuNovo, setMenuNovo] = useState(false);
+  const [menuMais, setMenuMais] = useState(false);
   const [janela, setJanela] = useState<'canal' | 'conversa' | 'grupo' | null>(null);
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   // canal aberto cujos subcanais a pessoa recolheu (sem isso, o canal aberto mostra os subcanais)
@@ -168,6 +170,14 @@ export default function Conversas() {
                 <button role="menuitem" className="menu-item" onClick={() => { setMenuNovo(false); setJanela('conversa'); }}><Icone nome="conversas" tam={20} /> Nova conversa</button>
                 <button role="menuitem" className="menu-item" onClick={() => { setMenuNovo(false); setJanela('grupo'); }}><Icone nome="grupo" tam={20} /> Novo grupo</button>
                 <button role="menuitem" className="menu-item" onClick={() => { setMenuNovo(false); setJanela('canal'); }}><Icone nome="canal" tam={20} /> Novo canal</button>
+              </div>
+            )}
+          </div>
+          <div className="menu-ancora">
+            <button className="btn-icone" title="Mais opções" aria-label="Mais opções" onClick={() => setMenuMais((v) => !v)}><Icone nome="menu" /></button>
+            {menuMais && (
+              <div className="menu menu-baixo direita" role="menu" onMouseLeave={() => setMenuMais(false)}>
+                <MenuTema aoEscolher={() => setMenuMais(false)} />
               </div>
             )}
           </div>
