@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { linkMapa, pegarPosicao, precisaoLegivel, type Local } from '../lib/local';
+import { acompanharPosicao, linkMapa, precisaoLegivel, type Local } from '../lib/local';
 import Icone from './Icone';
 import { Janela } from './Janelas';
 import { GMAPS_KEY } from '../lib/config';
@@ -87,11 +87,10 @@ export function EnviarLocal({ aoEnviar, aoFechar }: { aoEnviar: (l: Local) => Pr
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [n, setN] = useState(0);
+  const [refinando, setRefinando] = useState(false);
   useEffect(() => {
-    let vivo = true;
-    setErro(null); setLocal(null);
-    pegarPosicao().then((l) => { if (vivo) setLocal(l); }).catch((e: Error) => { if (vivo) setErro(e.message); });
-    return () => { vivo = false; };
+    setErro(null); setLocal(null); setRefinando(true);
+    return acompanharPosicao((l, r) => { setLocal(l); setRefinando(r); }, (m) => { setErro(m); setRefinando(false); });
   }, [n]);
   async function enviar() {
     if (!local) return;
@@ -110,7 +109,7 @@ export function EnviarLocal({ aoEnviar, aoFechar }: { aoEnviar: (l: Local) => Pr
               <MapaLocal local={local} largura={392} altura={220} />
               <p className="suave pequeno">
                 Localização atual {precisaoLegivel(local.precisao)}.
-                {(local.precisao ?? 0) > 100 && ' No computador a posição vem do Wi-Fi e pode errar; no celular, vem do GPS.'}
+                {refinando ? ' Refinando a posição…' : (local.precisao ?? 0) > 100 && ' No computador a posição vem do Wi-Fi e pode errar; no celular, vem do GPS.'}
               </p>
             </>
           )}
