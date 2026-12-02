@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { mensagemErro, supabase } from './supabase';
 
 /** Esquema `chat`: o front só lê; toda escrita é pelas funções do banco. */
@@ -68,7 +68,9 @@ export const nomeDe = (p: { nome: string | null; email: string }) => p.nome ?? p
 export const primeiroNome = (p: { nome: string | null; email: string }) => nomeDe(p).split(' ')[0]!;
 
 /** Barra lateral, refeita a cada mensagem ou mudança de membros que chega pelo Realtime. */
-export function useConversas() {
+/** Lista da barra lateral, ao vivo. Uma só para o site todo (ConversasProvider, na moldura), para
+ *  a barra, os avisos e o número na aba usarem o mesmo pedido. */
+function useConversasVivas() {
   const [conversas, setConversas] = useState<Conversa[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -95,6 +97,18 @@ export function useConversas() {
   }, [carregar]);
 
   return { conversas, erro, carregando, recarregar: carregar };
+}
+
+type ConversasVivas = ReturnType<typeof useConversasVivas>;
+const ConversasCtx = createContext<ConversasVivas | null>(null);
+export function ConversasProvider({ children }: { children: ReactNode }) {
+  const v = useConversasVivas();
+  return createElement(ConversasCtx.Provider, { value: v }, children);
+}
+export function useConversas(): ConversasVivas {
+  const v = useContext(ConversasCtx);
+  if (!v) throw new Error('useConversas fora do ConversasProvider');
+  return v;
 }
 
 const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas,favorita,anexos';

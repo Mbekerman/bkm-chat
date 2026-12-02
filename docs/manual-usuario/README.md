@@ -56,6 +56,14 @@ Passe o mouse sobre a mensagem para ver os botões, ou clique com o **botão dir
 - **Copiar texto**.
 - **Editar** e **Apagar:** só nas suas mensagens. A editada mostra "editada". Apagar pergunta "Tem certeza que deseja excluir essa mensagem?" e, com Excluir, a mensagem fica como "Mensagem apagada" para todos.
 
+### Avisos de mensagem nova
+
+- Com o BKM Chat aberto numa aba (mesmo atrás de outras janelas), mensagem nova toca um **som** curto e, se a aba não estiver à vista, mostra um **aviso na tela** do computador com a conversa e o começo do texto; clicar no aviso abre a conversa. A conversa que você está lendo não avisa.
+- O título da aba mostra quantas conversas têm mensagem não lida, como "(3) BKM Chat", e o ícone **Conversas** da barra da esquerda mostra o mesmo número.
+- **Som** e **Aviso na tela** ligam e desligam no menu da sua foto, embaixo à esquerda; valem só para aquele navegador. Na primeira vez, o navegador pergunta se o site pode mostrar avisos: responda **Permitir**. Se tiver bloqueado, libere em Notificações, no cadeado ao lado do endereço do site. O som só toca depois do primeiro clique na página (regra do navegador).
+- **Por conversa:** nos dados da conversa, **Avisos de mensagem nova**: **Todas** (padrão), **Só menções** (só quando marcam você com @) ou **Nenhum**. No canal, a escolha vale também para os subcanais. A conversa com aviso reduzido mostra o sino cortado na barra e o número em cinza, e só entra na conta da aba quando tem menção.
+- Com o site fechado não há aviso; isso vem quando o chat virar aplicativo (PWA).
+
 ### Dados do grupo, do canal e da conversa
 
 O nome ou a foto no alto da conversa (ou **Dados do grupo** / **Dados do canal** no menu ⋮) abre a página da conversa à direita, como os dados do grupo no WhatsApp. Esc ou o X fecham.

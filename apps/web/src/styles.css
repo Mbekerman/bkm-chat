@@ -350,3 +350,23 @@ div.pc-descricao { white-space: pre-wrap; overflow-wrap: anywhere; }
 .linha-acao.perigo .avatar-acao { background: #ffdad6; }
 .pc-fim { padding-bottom: 24px; }
 .visualizador-ir { color: #fff; }
+
+/* Avisos de mensagem nova */
+.rail-pilula { position: relative; }
+.rail-selo { position: absolute; top: -4px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--m-error, #b3261e);
+  color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; line-height: 1; }
+.menu-sep { height: 1px; background: var(--m-outline-var); margin: 8px 0; }
+.menu-titulo { padding: 4px 16px; }
+.menu-chave .espaco { flex: 1; }
+.menu-item:disabled { opacity: .5; cursor: default; }
+.menu-nota { padding: 0 16px 8px 48px; max-width: 280px; }
+.chave.pequena { width: 36px; height: 20px; border-width: 2px; flex: none; }
+.chave.pequena span { left: 3px; width: 10px; height: 10px; }
+.chave.pequena.ligada span { left: 18px; width: 12px; height: 12px; }
+.icone-mudo { color: var(--m-on-var); display: inline-flex; flex: none; }
+.selo-nao-lidas.mudo { background: var(--m-outline); }
+.segmentado { display: inline-flex; border: 1px solid var(--m-outline); border-radius: 20px; overflow: hidden; }
+.segmentado button { height: 36px; padding: 0 16px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 14px; font-weight: 500; color: var(--m-on-surface); }
+.segmentado button + button { border-left: 1px solid var(--m-outline); }
+.segmentado button.ativo { background: var(--m-sc); color: var(--m-on-sc); }
+.pc-segmentado { margin: 0 24px 8px; }
