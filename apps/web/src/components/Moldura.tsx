@@ -23,7 +23,8 @@ export default function Moldura() {
     <div className="moldura">
       <nav className="rail" aria-label="Navegação">
         <img src="/favicon.svg" alt="BKM Chat" className="rail-logo" />
-        {EH_DEV && <span className="selo-dev" title={`PR #${VERSAO.pr} · ${VERSAO.build}`}>Dev</span>}
+        {EH_DEV && <span className="selo-dev" title={`Build de ${VERSAO.build}`}>Dev</span>}
+        {EH_DEV && <span className="selo-versao" title={`Build de ${VERSAO.build}`}>PR #{VERSAO.pr}</span>}
         <NavLink to="/" end className="rail-item">
           <span className="rail-pilula"><Icone nome="conversas" /></span>
           <span className="rail-rotulo">Conversas</span>

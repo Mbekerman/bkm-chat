@@ -9,3 +9,4 @@
 | 2/dez/2026 | #5 | Clicar de novo no canal aberto recolhe os subcanais na barra; outro clique os mostra de novo. |
 | 2/dez/2026 | #6 | Página Pessoas: **Atualizar do Google** traz nome e foto de todos os e-mails da BKM; a foto do Google aparece no chat no lugar das iniciais, inclusive de quem ainda não entrou. |
 | 2/dez/2026 | #7 | Abrir a conversa agora apaga o número de não lidas na barra. |
+| 2/dez/2026 | #8 | No ambiente de desenvolvimento, o número da versão ("PR #8") aparece embaixo do selo Dev, ao lado do logo. |
