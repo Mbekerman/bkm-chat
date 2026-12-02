@@ -59,6 +59,8 @@ export interface Mensagem {
   anexos: Anexo[];
   /** posição enviada pelo clipe (some com a mensagem apagada) */
   local: { lat: number; lng: number; precisao?: number | null } | null;
+  /** cópia encaminhada de mensagem que outra pessoa escreveu primeiro */
+  encaminhada: boolean;
   ultima_resposta_em: string | null;
   mencoes: string[];
 }
@@ -113,7 +115,7 @@ export function useConversas(): ConversasVivas {
   return v;
 }
 
-const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas,favorita,anexos,local';
+const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas,favorita,anexos,local,encaminhada';
 const PAGINA = 60;
 
 /** Mensagens de uma conversa (ou de um fio), ao vivo. */

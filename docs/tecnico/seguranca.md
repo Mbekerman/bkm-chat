@@ -19,3 +19,7 @@ Câmera e posição só com a licença do navegador, pedida na hora do uso; nada
 ### Mapa do Google (#18)
 
 Com `GOOGLE_MAPS_KEY` no serviço, o cartão da localização pede a imagem ao Maps Static pelo navegador: a chave vai na página (como no BKM Terrenos) e a proteção é a restrição por site (lista de endereços, um a um; o do chat precisa ser incluído) e por API no Google Cloud; o Google recebe as coordenadas da mensagem. A chave nunca entra no repositório.
+
+## Encaminhar (#21)
+
+`chat.encaminhar` é `security definer` e confere, para cada mensagem, que quem encaminha está na conversa de origem (e que ela não foi apagada) e, para cada destino, que está na conversa e que ela não está arquivada; o canal em que só o administrador escreve continua barrado pelo trigger `t_so_admin_envia`. O anexo encaminhado não é copiado no Storage: a nova linha em `chat.anexos` aponta para o mesmo arquivo, e `chat.pode_ler_anexo` passa a liberar o arquivo para quem está em qualquer conversa onde ele aparece. Ou seja, encaminhar um arquivo dá acesso a ele aos membros do destino, como esperado; apagar a mensagem original não tira o acesso de quem recebeu a cópia. O autor original fica guardado (`autor_original_id`), mas a vista só expõe se é encaminhada, não de quem veio.

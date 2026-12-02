@@ -14,6 +14,7 @@ import { useSessao } from '../lib/sessao';
 import { useLargura } from '../lib/larguras';
 import Alca from './Alca';
 import CartaoLocal from './Local';
+import Encaminhar from './Encaminhar';
 import type { Local } from '../lib/local';
 
 type Janela = 'subcanal' | null;
@@ -167,6 +168,7 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
   realce?: string;
 }) {
   const { eu } = useSessao();
+  const nav = useNavigate();
   const { msgs, carregando, temMais, maisAntigas, erro, reler, carregarDesde } = useMensagens(canal.id, fio);
   useEffect(() => { if (fioLido) reler(fioLido.id); }, [fioLido, reler]);
   const [respondendo, setRespondendo] = useState<Mensagem | null>(null);
@@ -208,6 +210,25 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
   }
 
   const [aApagar, setAApagar] = useState<Mensagem | null>(null);
+  // Encaminhar: escolhe as mensagens (seleção, como no WhatsApp) e depois para quem.
+  const [selecao, setSelecao] = useState<Set<number> | null>(null);
+  const [escolherDestino, setEscolherDestino] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  useEffect(() => { setSelecao(null); setEscolherDestino(false); }, [canal.id]);
+  useEffect(() => {
+    if (!selecao) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !escolherDestino) setSelecao(null); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [selecao, escolherDestino]);
+  useEffect(() => { if (!aviso) return; const t = window.setTimeout(() => setAviso(null), 4000); return () => window.clearTimeout(t); }, [aviso]);
+  const alternarSel = (id: number) => setSelecao((x) => { const n = new Set(x ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  function encaminhado(canais: string[]) {
+    const n = selecao?.size ?? 0;
+    setEscolherDestino(false); setSelecao(null);
+    if (canais.length === 1 && canais[0] !== canal.id) { nav(`/c/${canais[0]}`); return; }
+    setAviso(`${n === 1 ? 'Mensagem encaminhada' : `${n} mensagens encaminhadas`}${canais.length > 1 ? ` para ${canais.length} conversas` : ''}.`);
+  }
   const [soltos, setSoltos] = useState<{ files: File[]; n: number } | null>(null);
   const [arrastando, setArrastando] = useState(false);
   const podeAnexar = !arquivado && !editando;
@@ -268,15 +289,26 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
                 emFio={!!fio} somenteLeitura={arquivado}
                 aoResponder={() => { setEditando(null); setRespondendo(m); setFoco((f) => f + 1); }}
                 aoFio={() => aoAbrirFio(m.id)} aoEditar={() => { setRespondendo(null); setEditando(m); setFoco((f) => f + 1); }}
-                aoApagar={() => setAApagar(m)} aoIrPara={irPara} realce={realce} aoFavoritar={() => favoritar(m)} />
+                aoApagar={() => setAApagar(m)} aoIrPara={irPara} realce={realce} aoFavoritar={() => favoritar(m)}
+                selecionando={!!selecao} selecionada={!!selecao?.has(m.id)} aoSelecionar={() => alternarSel(m.id)}
+                aoEncaminhar={() => setSelecao(new Set([m.id]))} />
             </Fragment>
           );
         })}
       </div>
       {aApagar && <Confirmar texto="Tem certeza que deseja excluir essa mensagem?" botao="Excluir"
         aoConfirmar={() => apagar(aApagar)} aoFechar={() => setAApagar(null)} />}
+      {escolherDestino && selecao && <Encaminhar mensagens={[...selecao].sort((a, b) => a - b)} aoFechar={() => setEscolherDestino(false)} aoFeito={encaminhado} />}
+      {aviso && <div className="faixa-ok" role="status"><Icone nome="ok" tam={18} /> {aviso}</div>}
       {falha && <div className="faixa-erro">{falha}<button className="btn-icone" onClick={() => setFalha(null)} aria-label="Fechar"><Icone nome="fechar" tam={18} /></button></div>}
-      {arquivado ? (
+      {selecao ? (
+        <div className="barra-selecao">
+          <button className="btn-icone" aria-label="Cancelar seleção" title="Cancelar (Esc)" onClick={() => setSelecao(null)}><Icone nome="fechar" /></button>
+          <span>{selecao.size === 0 ? 'Escolha as mensagens' : selecao.size === 1 ? '1 mensagem selecionada' : `${selecao.size} mensagens selecionadas`}</span>
+          <span className="espaco" />
+          <button className="btn primario" disabled={!selecao.size} onClick={() => setEscolherDestino(true)}><Icone nome="encaminhar" tam={18} /> Encaminhar</button>
+        </div>
+      ) : arquivado ? (
         <div className="faixa-arquivado">
           <Icone nome="arquivo" tam={20} /> Canal arquivado: dá para ler, não para escrever.
           {podeDesarquivar && <button className="btn texto" onClick={aoDesarquivar}>Desarquivar</button>}
@@ -311,10 +343,13 @@ function dia(iso: string) {
   return d.toLocaleDateString('pt-BR', { weekday: dias < 7 ? 'long' : undefined, day: '2-digit', month: 'long', year: d.getFullYear() === h.getFullYear() ? undefined : 'numeric' });
 }
 
-function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, somenteLeitura, aoResponder, aoFio, aoEditar, aoApagar, aoIrPara, realce, aoFavoritar }: {
+function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, somenteLeitura, aoResponder, aoFio, aoEditar, aoApagar, aoIrPara, realce, aoFavoritar,
+  selecionando, selecionada, aoSelecionar, aoEncaminhar }: {
   m: Mensagem; minha: boolean; seguida: boolean; mostrarNome: boolean; citada: Mensagem | null; membros: Membro[]; idDom: string;
   emFio: boolean; somenteLeitura: boolean; aoResponder: () => void; aoFio: () => void; aoEditar: () => void; aoApagar: () => void; aoIrPara: (id: number) => void;
   realce: string; aoFavoritar: () => void;
+  /** modo de seleção (encaminhar): o clique marca ou desmarca a mensagem */
+  selecionando: boolean; selecionada: boolean; aoSelecionar: () => void; aoEncaminhar: () => void;
 }) {
   const apagada = !!m.apagado_em;
   const autor = { nome: m.autor_nome, email: m.autor_email };
@@ -330,22 +365,26 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
   }, [ctx]);
   const acao = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); setCtx(null); f(); };
   return (
-    <div id={idDom} className={`linha-msg${minha ? ' minha' : ''}${seguida ? ' seguida' : ''}${ctx ? ' com-menu' : ''}`}
-      onContextMenu={(e) => { if (apagada) return; e.preventDefault(); setCtx({ x: Math.min(e.clientX, window.innerWidth - 240), y: Math.min(e.clientY, window.innerHeight - 260) }); }}>
+    <div id={idDom} className={`linha-msg${minha ? ' minha' : ''}${seguida ? ' seguida' : ''}${ctx ? ' com-menu' : ''}${selecionando ? ' selecionando' : ''}${selecionada ? ' selecionada' : ''}`}
+      onClickCapture={selecionando ? (e) => { e.preventDefault(); e.stopPropagation(); if (!apagada) aoSelecionar(); } : undefined}
+      onContextMenu={(e) => { if (apagada || selecionando) return; e.preventDefault(); setCtx({ x: Math.min(e.clientX, window.innerWidth - 240), y: Math.min(e.clientY, window.innerHeight - 260) }); }}>
       {ctx && (
         <div className="menu menu-ctx" role="menu" style={{ left: ctx.x, top: ctx.y }} onMouseDown={(e) => e.stopPropagation()}>
           {!somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoResponder)}><Icone nome="responder" tam={20} /> Responder</button>}
           {!somenteLeitura && !emFio && <button role="menuitem" className="menu-item" onClick={acao(aoFio)}><Icone nome="fio" tam={20} /> Abrir thread</button>}
+          <button role="menuitem" className="menu-item" onClick={acao(aoEncaminhar)}><Icone nome="encaminhar" tam={20} /> Encaminhar</button>
           <button role="menuitem" className="menu-item" onClick={acao(() => navigator.clipboard?.writeText(m.texto ?? ''))}><Icone nome="copiar" tam={20} /> Copiar texto</button>
           <button role="menuitem" className="menu-item" onClick={acao(aoFavoritar)}><Icone nome={m.favorita ? 'estrela' : 'estrelaVazia'} tam={20} /> {m.favorita ? 'Desfavoritar' : 'Favoritar'}</button>
-          {minha && !somenteLeitura && (m.texto || !m.local) && <button role="menuitem" className="menu-item" onClick={acao(aoEditar)}><Icone nome="editar" tam={20} /> Editar</button>}
+          {minha && !somenteLeitura && !m.encaminhada && (m.texto || !m.local) && <button role="menuitem" className="menu-item" onClick={acao(aoEditar)}><Icone nome="editar" tam={20} /> Editar</button>}
           {minha && !somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoApagar)}><Icone nome="apagar" tam={20} /> Apagar</button>}
         </div>
       )}
+      {selecionando && <span className={`marca-sel${apagada ? ' vaga' : ''}`} aria-hidden>{selecionada && <Icone nome="ok" tam={16} />}</span>}
       {!minha && (seguida ? <span className="avatar-vago" /> : <Avatar nome={nomeDe(autor)} foto={m.autor_foto} tam={32} />)}
       <div className="balao-col">
         <div className={`balao${apagada ? ' apagada' : ''}`}>
           {mostrarNome && !minha && !seguida && <div className="balao-autor">{nomeDe(autor)}</div>}
+          {m.encaminhada && !apagada && <div className="balao-encaminhada"><Icone nome="encaminhar" tam={14} /> Encaminhada</div>}
           {citada && (
             <button className="citacao" onClick={() => aoIrPara(citada.id)}>
               <strong>{citada.autor_id === m.autor_id && minha ? 'Você' : nomeDe({ nome: citada.autor_nome, email: citada.autor_email })}</strong>
@@ -367,13 +406,14 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
           </button>
         )}
       </div>
-      {!apagada && (
+      {!apagada && !selecionando && (
         <div className="acoes-msg" role="toolbar" aria-label="Ações da mensagem">
           {!somenteLeitura && <button className="btn-icone" title="Responder" aria-label="Responder" onClick={aoResponder}><Icone nome="responder" tam={18} /></button>}
           <button className="btn-icone" title={m.favorita ? 'Desfavoritar' : 'Favoritar'} aria-label={m.favorita ? 'Desfavoritar' : 'Favoritar'} onClick={aoFavoritar}><Icone nome={m.favorita ? 'estrela' : 'estrelaVazia'} tam={18} /></button>
           {!somenteLeitura && !emFio && <button className="btn-icone" title="Abrir thread" aria-label="Abrir thread" onClick={aoFio}><Icone nome="fio" tam={18} /></button>}
+          <button className="btn-icone" title="Encaminhar" aria-label="Encaminhar" onClick={aoEncaminhar}><Icone nome="encaminhar" tam={18} /></button>
           <button className="btn-icone" title="Copiar texto" aria-label="Copiar texto" onClick={() => navigator.clipboard?.writeText(m.texto ?? '')}><Icone nome="copiar" tam={18} /></button>
-          {minha && !somenteLeitura && (m.texto || !m.local) && <button className="btn-icone" title="Editar" aria-label="Editar" onClick={aoEditar}><Icone nome="editar" tam={18} /></button>}
+          {minha && !somenteLeitura && !m.encaminhada && (m.texto || !m.local) && <button className="btn-icone" title="Editar" aria-label="Editar" onClick={aoEditar}><Icone nome="editar" tam={18} /></button>}
           {minha && !somenteLeitura && <button className="btn-icone" title="Apagar" aria-label="Apagar" onClick={aoApagar}><Icone nome="apagar" tam={18} /></button>}
         </div>
       )}

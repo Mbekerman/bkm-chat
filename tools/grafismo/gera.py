@@ -38,51 +38,70 @@ I['andaime'] = '<path d="M6 38V4M34 38V4M6 12h28M6 24h28M6 36h28M6 12l28 12M34 2
 I['gancho'] = '<path d="M20 2v14"/><rect x="15" y="16" width="10" height="6" rx="1"/><path d="M20 22v4c0 6 8 6 8 0"/>'
 I['rolo_pintura'] = '<rect x="6" y="6" width="24" height="9" rx="3"/><path d="M30 10h4v10H19v6"/><rect x="16" y="26" width="6" height="12" rx="2"/>'
 I['predio_alto'] = '<path d="M14 38V8l6-6 6 6v30"/>' + ''.join(f'<path d="M17 {y}h6"/>' for y in (12,17,22,27,32)) + '<path d="M8 38h24"/>'
-W = 600
-random.seed(11)
+
+I['escada'] = '<path d="M12 38L16 2M28 38L24 2M15 10h10M14 18h12M13 26h14M12 34h16"/>'
+I['balde'] = '<path d="M8 12h24l-3 24H11z"/><path d="M8 12c0-8 24-8 24 0"/><path d="M10 20h20"/>'
+I['furadeira'] = '<path d="M6 10h20a4 4 0 0 1 0 10H6z"/><path d="M30 15h8M14 20l-2 16h8l2-16"/><path d="M10 26h4"/>'
+I['prancheta'] = '<rect x="8" y="6" width="24" height="32" rx="2"/><rect x="15" y="3" width="10" height="6" rx="1"/><path d="M13 16h14M13 22h14M13 28h9"/>'
+I['lampada'] = '<path d="M14 26a10 10 0 1 1 12 0v4H14z"/><path d="M15 34h10M17 38h6M20 30v-8l-3-3M20 22l3-3"/>'
+I['pino'] = '<path d="M20 38s12-12 12-22a12 12 0 0 0-24 0c0 10 12 22 12 22z"/><circle cx="20" cy="16" r="4"/>'
+I['calendario'] = '<rect x="5" y="8" width="30" height="28" rx="3"/><path d="M5 16h30M12 4v8M28 4v8M11 22h4M18 22h4M25 22h4M11 29h4M18 29h4"/>'
+I['contrato'] = '<path d="M10 4h14l8 8v26H10z"/><path d="M24 4v8h8M15 18h12M15 23h12M15 28h6M22 33c2-3 4-3 5 0s3 0 4-2"/>'
+I['placa'] = '<rect x="4" y="6" width="32" height="18" rx="2"/><path d="M12 24v14M28 24v14M10 12h20M10 18h12"/>'
+I['lupa'] = '<circle cx="17" cy="17" r="11"/><path d="M25 25l11 11M12 14a6 6 0 0 1 5-4"/>'
+I['regua'] = '<path d="M3 28L28 3l9 9-25 25z"/><path d="M10 21l3 3M14 17l2 2M18 13l3 3M22 9l2 2"/>'
+I['prumo'] = '<path d="M20 2v20"/><path d="M14 22h12l-6 14z"/><path d="M16 2h8"/>'
+I['cifrao'] = '<circle cx="20" cy="20" r="15"/><path d="M25 14c-2-3-10-3-10 1s10 3 10 8-8 4-10 1M20 9v22"/>'
+I['telhado'] = '<path d="M2 24L20 8l18 16"/><path d="M6 22h28M9 19h22M13 15h14"/><path d="M8 24v12h24V24"/>'
+I['caminhao'] = '<path d="M3 12h20v16H3zM23 18h8l6 6v4H23z"/><circle cx="10" cy="31" r="4"/><circle cx="30" cy="31" r="4"/>'
+I['coracao'] = '<path d="M20 34S6 25 6 15a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 10-14 19-14 19z"/>'
+I['balao_msg'] = '<path d="M6 8h28v20H16l-8 6v-6H6z"/><path d="M12 15h16M12 21h10"/>'
+I['mapa'] = '<path d="M4 8l10-4 12 4 10-4v28l-10 4-12-4-10 4z"/><path d="M14 4v28M26 8v28"/>'
+I['chave_casa'] = '<circle cx="12" cy="20" r="8"/><path d="M8 20h0M20 20h17v5M31 20v4"/><path d="M8 18l4-3 4 3v4H8z"/>'
+
+W = 480
+random.seed(7)
 nomes = list(I)
-# Tres tamanhos, como no WhatsApp: desenhos grandes, medios e bem pequenos entre eles.
-# Encaixe aleatorio sem encostar (distancia medida com o fundo repetido nas bordas).
-TAM = [  # (quantos, escala min, max, raio, so enfeites?)
-    (16, 1.45, 1.85, 30, False),
-    (60, .85, 1.1, 18, False),
-    (150, .32, .55, 7.5, None),
-]
 pts = []
-def livre(x, y, r):
+def livre(x, y, r, gap):
     for (px, py, pr, *_) in pts:
         dx = abs(px - x); dx = min(dx, W - dx)
         dy = abs(py - y); dy = min(dy, W - dy)
-        if dx * dx + dy * dy < (r + pr + 3) ** 2: return False
+        if dx * dx + dy * dy < (r + pr + gap) ** 2: return False
     return True
 k = 0
 random.shuffle(nomes)
-for (n, s0, s1, r, enf) in TAM:
-    feitos = 0; tent = 0
-    while feitos < n and tent < 40000:
-        tent += 1
+def poe(s, r, body, tent=6000, gap=2.5):
+    for _ in range(tent):
         x, y = random.uniform(0, W), random.uniform(0, W)
-        s = random.uniform(s0, s1); rr = r * s / s0
-        if not livre(x, y, rr): continue
-        if enf is None and random.random() < .45:
-            body = I[nomes[(k * 7) % len(nomes)]]; k += 1
-        elif enf is None:
-            body = random.choice(filler); s *= 1.5
-        else:
-            body = I[nomes[k % len(nomes)]]; k += 1
-        pts.append((x, y, rr, s, random.uniform(-28, 28), body)); feitos += 1
+        if livre(x, y, r, gap):
+            pts.append((x, y, r, s, random.uniform(-35, 35), body)); return True
+    return False
+# Tamanhos contínuos, do grande ao pequeno (como no WhatsApp): poucos grandes, muitos médios
+
+escalas = [random.uniform(1.55, 2.0) for _ in range(9)] + [random.uniform(1.0, 1.5) for _ in range(40)] + \
+          [random.uniform(.65, 1.0) for _ in range(110)] + [random.uniform(.4, .65) for _ in range(260)]
+for s in escalas:
+    body = I[nomes[k % len(nomes)]]; k += 1
+    poe(s, 16.5 * s, body, gap=1.5)
+# enfeites até encher: estrelas, bolinhas, nuvens, ondas, cruzes
+for s in [random.uniform(.5, .9) for _ in range(900)]:
+    poe(s, 9 * s, random.choice(filler), tent=1500, gap=2)
+for s in [random.uniform(.6, 1.0) for _ in range(1200)]:
+    poe(s, 3.5 * s, random.choice(filler[:3]), tent=800, gap=1.5)
 out = []
 for (x, y, rr, s, rot, body) in pts:
     for dx in (-W, 0, W):
         for dy in (-W, 0, W):
             X, Y = x + dx, y + dy
             if -45 < X < W + 45 and -45 < Y < W + 45:
-                out.append(f'<g transform="translate({X:.1f} {Y:.1f}) rotate({rot:.0f}) scale({s:.2f}) translate(-20 -20)" stroke-width="{1.15/s:.2f}">{body}</g>')
-svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{W}" viewBox="0 0 {W} {W}">
-<!-- Desenhos de construção em linha fina, tom sobre tom, para o fundo das conversas (como o fundo do WhatsApp). -->
-<filter id="mao" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
-<g fill="none" stroke="#dde3ec" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" filter="url(#mao)">
+                out.append(f'<g transform="translate({X:.1f} {Y:.1f}) rotate({rot:.0f}) scale({s:.2f}) translate(-20 -20)" stroke-width="{1.1/s:.2f}">{body}</g>')
+import sys
+cor = sys.argv[1] if len(sys.argv) > 1 else '#d8dfe9'
+svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{W}" viewBox="0 0 {W} {W}">
+<filter id="mao" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2"/></filter>
+<g fill="none" stroke="{cor}" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" filter="url(#mao)">
 {chr(10).join(out)}
-</g></svg>'''
-open(__import__('pathlib').Path(__file__).resolve().parents[2] / 'apps/web/public/grafismo.svg', 'w').write(svg)
-print(len(out), len(svg))
+</g></svg>"""
+open(sys.argv[2] if len(sys.argv) > 2 else __import__('pathlib').Path(__file__).resolve().parents[2] / 'apps/web/public/grafismo.svg', 'w').write(svg)
+print(len(pts), len(svg))

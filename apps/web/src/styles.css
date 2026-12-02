@@ -235,7 +235,7 @@ button, input { font: inherit; color: inherit; }
 .chips-filtro .chip-filtro { padding: 0 10px; font-size: 13px; }
 .opcao-mencao > span:nth-of-type(1) { white-space: nowrap; }
 /* Fundo das conversas: desenhos de construção em linha fina, tom sobre tom, como o fundo do WhatsApp (tools/grafismo/gera.py). */
-.mensagens { background: var(--m-sc-low) url('/grafismo.svg') repeat; background-size: 600px; }
+.mensagens { background: var(--m-sc-low) url('/grafismo.svg') repeat; background-size: 480px; }
 .aviso-ok { color: #146c2e; }
 
 /* Busca: lupa da conversa e da thread, resultados da busca geral e palavra destacada */
@@ -427,3 +427,18 @@ body.redimensionando, body.redimensionando * { cursor: col-resize !important; us
 .link-mapa { color: var(--m-primary); font-weight: 500; white-space: nowrap; }
 .cartao-local:hover .link-mapa { text-decoration: underline; }
 .mapa-local img.mapa-google { position: static; width: 100%; height: 100%; object-fit: cover; }
+
+/* Encaminhar: seleção das mensagens, barra de baixo, aviso no balão */
+.linha-msg.selecionando { padding-left: 40px; cursor: pointer; border-radius: 8px; }
+.linha-msg.selecionando .balao-col * { pointer-events: none; }
+.linha-msg.selecionada { background: color-mix(in srgb, var(--m-primary) 10%, transparent); }
+.marca-sel { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; border-radius: 50%;
+  border: 2px solid var(--m-on-var); display: grid; place-items: center; color: var(--m-on-primary); box-sizing: border-box; }
+.linha-msg.selecionada .marca-sel { background: var(--m-primary); border-color: var(--m-primary); }
+.marca-sel.vaga { opacity: .3; }
+.barra-selecao { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--m-sc-low); border-top: 1px solid var(--m-sc-high); font-weight: 500; }
+.barra-selecao .espaco { flex: 1; }
+.barra-selecao .btn svg, .janela-rodape .btn svg { margin-right: 6px; vertical-align: -3px; }
+.balao-encaminhada { display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-style: italic; color: var(--m-on-var); margin-bottom: 2px; }
+.linha-msg.minha .balao-encaminhada { color: inherit; opacity: .75; }
+.faixa-ok { display: flex; align-items: center; gap: 8px; background: #c4eed0; color: #072711; padding: 8px 16px; }
