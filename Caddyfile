@@ -1,0 +1,22 @@
+# O Cloud Run define $PORT (8080).
+:{$PORT:8080} {
+	encode zstd gzip
+	root * /srv
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+	}
+	# arquivos com hash no nome: guardar por um ano
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	# a página: o Caddy põe as variáveis do serviço nas metas (templates) e nunca guarda em cache
+	@pagina not path /assets/* /favicon.svg /bkm-logo.svg
+	header @pagina Cache-Control "no-cache"
+	templates @pagina {
+		mime text/html
+		between {% %}
+	}
+	try_files {path} /index.html
+	file_server
+}

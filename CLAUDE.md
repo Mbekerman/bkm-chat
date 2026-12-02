@@ -6,7 +6,25 @@ Idioma do produto, do código de domínio e dos commits: português.
 
 ## Estado
 
-Fase 0 (base) em andamento. Ainda sem código de aplicação nem banco. Ver `docs/arquitetura.md` e `docs/adr/0001-decisoes-iniciais.md`.
+Fase 0 (base) em andamento: login com Google, cadastro central de pessoas (esquema `pessoas`) e o esqueleto da tela. Ver `docs/arquitetura.md` e `docs/adr/0001-decisoes-iniciais.md`.
+
+## Stack
+
+- Front: React 18 + TypeScript + Vite (`apps/web`), react-router, supabase-js. Sem biblioteca de UI; estilos em `apps/web/src/styles.css` (Material 3 com os mesmos tokens do BKM Terrenos).
+- Banco: Supabase. Esquemas próprios: `pessoas` (cadastro central) e `chat` (a partir da fase 1); os dois precisam estar em **Settings → API → Exposed schemas**. Nada no `public`.
+- **Desenvolvimento:** projeto `bkm_dev` (ref `zwxvmotxnjvnoigroqds`, organização BKM), que concentra os bancos de desenvolvimento da BKM (decisão do Moises, 2/dez/2026). Ali também mora o ERP de desenvolvimento (esquemas `erp`, `sienge`, `bi`, tarefas agendadas que gravam no Sienge): **nunca tocar nesses esquemas**. O login (Auth) é dividido com o ERP de teste.
+- **Produção:** projeto Supabase próprio, a criar (só com o ok do Moises, gera cobrança).
+- Host: Cloud Run, `Dockerfile` (build Vite + Caddy); o Caddy põe `SUPABASE_URL`, `SUPABASE_KEY` e `AMBIENTE` nas metas da página.
+
+## Comandos
+
+```bash
+bash supabase/tests/run.sh      # migrations + testes num Postgres 16 temporário (como usuário postgres, não root)
+cd apps/web && npm install && npm run dev     # precisa de apps/web/.env.local (ver .env.example)
+npm run build
+```
+
+Toda mudança no banco é migration nova em `supabase/migrations/` com teste em `supabase/tests/`, e todo SQL avulso termina com o `revoke` das funções novas.
 
 ## Decisões (Moises, 2/dez/2026)
 

@@ -8,7 +8,7 @@ Resumo da proposta aprovada em 2/dez/2026 (documento completo: https://claude.ai
 | --- | --- |
 | Repositório | `Mbekerman/bkm-chat`, com `develop` (desenvolvimento) e `main` (produção) |
 | Banco de produção | Projeto Supabase próprio (a criar), região São Paulo: Postgres, Realtime, Storage e Auth |
-| Banco de teste | Projeto Supabase separado (a criar; organização Free ou paga, decisão pendente) |
+| Banco de desenvolvimento | Projeto `bkm_dev` (organização BKM), que concentra os bancos de desenvolvimento da BKM; o chat usa só os esquemas `chat` e `pessoas` |
 | Host | Serviços `bkm-chat` e `bkm-chat-dev` no Cloud Run, projeto `bkm-terrenos` do Google Cloud, conta de serviço própria |
 | Login | Google do Workspace @bkm.com.br, mesmo app OAuth "Interno" do Terrenos |
 

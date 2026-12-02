@@ -1,0 +1,90 @@
+/* Material 3 sobre a marca BKM, com os mesmos valores do BKM Terrenos (bloco "Tema Google"). */
+:root {
+  --m-primary: #0b57d0; --m-on-primary: #fff; --m-pc: #d3e3fd; --m-on-pc: #041e49;
+  --m-sc: #c2e7ff; --m-on-sc: #001d35;
+  --m-surface: #f8fafd; --m-sc-low: #f0f4f9; --m-sc-high: #e9eef6; --m-card: #fff;
+  --m-on-surface: #1f1f1f; --m-on-var: #444746; --m-outline: #747775; --m-outline-var: #c4c7c5;
+  --critico: #b3261e;
+  font-family: "Google Sans Flex", "Google Sans", Roboto, system-ui, sans-serif;
+  color: var(--m-on-surface);
+  background: var(--m-surface);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-size: 14px; letter-spacing: .01em; background: var(--m-surface); }
+h1 { font-size: 28px; line-height: 36px; font-weight: 400; margin: 0 0 8px; }
+h2 { font-size: 16px; line-height: 24px; font-weight: 500; margin: 0; }
+button, input { font: inherit; color: inherit; }
+.suave { color: var(--m-on-var); }
+.pequeno { font-size: 12px; }
+.erro { color: var(--critico); }
+.centro { text-align: center; }
+
+/* botões em cápsula */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 24px; border-radius: 20px;
+  border: 1px solid var(--m-outline); background: transparent; color: var(--m-primary); font-weight: 500; cursor: pointer; }
+.btn:hover { background: rgba(11, 87, 208, .08); }
+.btn.primario { background: var(--m-primary); color: var(--m-on-primary); border-color: transparent; }
+.btn.primario:hover { box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.btn-icone { width: 40px; height: 40px; border-radius: 20px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--m-on-var); }
+.btn-icone:hover:not(:disabled) { background: rgba(31,31,31,.08); }
+.btn-icone:disabled { opacity: .38; cursor: default; }
+.linha-botoes { display: flex; gap: 8px; justify-content: center; }
+
+/* entrar e avisos */
+.tela-centro { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.cartao-entrar { background: var(--m-card); border: 1px solid var(--m-outline-var); border-radius: 28px; padding: 40px; width: min(420px, 100%); text-align: center; display: grid; gap: 12px; justify-items: center; }
+.logo { width: 120px; }
+
+/* moldura: rail à esquerda */
+.moldura { display: grid; grid-template-columns: 72px 1fr; height: 100vh; }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0; background: var(--m-surface); }
+.rail-logo { width: 32px; height: 32px; margin-bottom: 12px; }
+.selo-dev { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 8px; background: #ffdf99; color: #7a5900; cursor: default; }
+.rail-item { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--m-on-var); font-size: 11px; font-weight: 500; }
+.rail-pilula { width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; }
+.rail-item:hover .rail-pilula { background: rgba(31,31,31,.08); }
+.rail-item.active { color: var(--m-on-surface); }
+.rail-item.active .rail-pilula { background: var(--m-sc); color: var(--m-on-sc); }
+.rail-fim { margin-top: auto; position: relative; }
+.rail-avatar { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 50%; }
+.avatar { border-radius: 50%; background: #8e4ec6; color: #fff; display: inline-grid; place-items: center; font-weight: 500; object-fit: cover; flex: none; }
+.menu { position: absolute; left: 56px; bottom: 0; min-width: 240px; background: var(--m-card); border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.3); padding: 8px 0; z-index: 10; }
+.menu-cab { display: grid; padding: 8px 16px 12px; border-bottom: 1px solid var(--m-outline-var); margin-bottom: 8px; }
+.menu-item { display: flex; align-items: center; gap: 12px; width: 100%; height: 48px; padding: 0 16px; border: 0; background: none; cursor: pointer; text-align: left; }
+.menu-item:hover { background: rgba(31,31,31,.08); }
+.pagina { min-width: 0; overflow: auto; padding: 8px 8px 8px 0; }
+
+/* conversas: lista à esquerda, conversa aberta à direita (como o WhatsApp) */
+.conversas { display: grid; grid-template-columns: minmax(300px, 360px) 1fr; gap: 8px; height: 100%; }
+.lista-conversas, .conversa-aberta { background: var(--m-card); border-radius: 16px; min-height: 0; }
+.lista-conversas { display: flex; flex-direction: column; padding: 8px 0; }
+.lista-cab { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 12px 0 24px; }
+.busca { display: flex; align-items: center; gap: 12px; background: var(--m-sc-high); border-radius: 28px; height: 48px; padding: 0 16px; margin: 0 16px 8px; color: var(--m-on-var); }
+.busca input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 0; }
+.busca:focus-within { background: var(--m-card); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.lista-vazia { padding: 24px; text-align: center; }
+.vazio-pagina { display: grid; place-content: center; justify-items: center; text-align: center; padding: 24px; gap: 4px; height: 100%; }
+.logo-grande { width: 160px; margin-bottom: 16px; opacity: .9; }
+
+/* página Pessoas */
+.pagina-conteudo { background: var(--m-card); border-radius: 16px; min-height: 100%; padding: 24px; }
+.titulo-linha { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.busca-pagina { margin: 16px 0; max-width: 480px; }
+.quadro { border: 1px solid var(--m-outline-var); border-radius: 12px; overflow: auto; }
+.tabela { width: 100%; border-collapse: collapse; }
+.tabela th { text-align: left; font-weight: 500; color: var(--m-on-var); font-size: 12px; padding: 12px 24px; border-bottom: 1px solid var(--m-outline-var); white-space: nowrap; }
+.tabela td { padding: 8px 24px; border-bottom: 1px solid var(--m-outline-var); }
+.tabela tr:last-child td { border-bottom: 0; }
+.tabela .centro { text-align: center; }
+.tabela tr.inativo td { opacity: .5; }
+.pessoa { display: flex; align-items: center; gap: 12px; }
+.chip { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 8px; background: var(--m-sc); color: var(--m-on-sc); }
+.form-incluir { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; padding: 16px 24px; margin-top: 16px; }
+.form-incluir label { display: grid; gap: 4px; font-size: 12px; font-weight: 500; color: var(--m-on-var); }
+.form-incluir input { height: 40px; border: 1px solid var(--m-outline); border-radius: 4px; padding: 0 12px; min-width: 240px; color: var(--m-on-surface); font-size: 14px; }
+
+/* chave (switch) Material 3 */
+.chave { width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--m-outline); background: var(--m-sc-high); position: relative; cursor: pointer; padding: 0; }
+.chave span { position: absolute; top: 50%; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--m-outline); transform: translateY(-50%); transition: all .15s; }
+.chave.ligada { background: var(--m-primary); border-color: var(--m-primary); }
+.chave.ligada span { left: 24px; width: 24px; height: 24px; background: var(--m-on-primary); }
