@@ -47,6 +47,7 @@ export interface Mensagem {
   respostas_nao_lidas: number;
   /** quem está logado favoritou */
   favorita: boolean;
+  anexos: Anexo[];
   ultima_resposta_em: string | null;
   mencoes: string[];
 }
@@ -87,7 +88,7 @@ export function useConversas() {
   return { conversas, erro, carregando, recarregar: carregar };
 }
 
-const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas,favorita';
+const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas,favorita,anexos';
 const PAGINA = 60;
 
 /** Mensagens de uma conversa (ou de um fio), ao vivo. */
@@ -249,4 +250,57 @@ export function trecho(texto: string, busca: string, raio = 50): { t: string; ma
   }
   if (fim < texto.length) partes.push({ t: '…', marca: false });
   return partes;
+}
+
+/** Arquivo anexado a uma mensagem (bucket privado chat-anexos, pasta da conversa). */
+export interface Anexo {
+  id: number; caminho: string; nome: string; tipo: string; tamanho: number | null; largura: number | null; altura: number | null;
+}
+/** Anexo já enviado ao armazenamento, à espera da mensagem. */
+export interface AnexoNovo { caminho: string; nome: string; tipo: string; tamanho: number; largura?: number; altura?: number }
+
+/** Imagens que o navegador mostra (as demais, como DWG ou HEIC, viram cartão para baixar). */
+export const ehImagem = (tipo: string) => /^image\/(png|jpe?g|gif|webp|avif|bmp)$/.test(tipo);
+
+export const LIMITE_ANEXO = 25 * 1024 * 1024;
+export const MAX_ANEXOS = 10;
+
+function medidas(file: File): Promise<{ largura?: number; altura?: number }> {
+  if (!ehImagem(file.type)) return Promise.resolve({});
+  return new Promise((ok) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { ok({ largura: img.naturalWidth, altura: img.naturalHeight }); URL.revokeObjectURL(url); };
+    img.onerror = () => { ok({}); URL.revokeObjectURL(url); };
+    img.src = url;
+  });
+}
+
+/** Sobe o arquivo para a pasta da conversa; a mensagem o liga depois (chat.enviar). */
+export async function subirAnexo(canal: string, file: File): Promise<AnexoNovo> {
+  if (file.size > LIMITE_ANEXO) throw new Error('Arquivo maior que 25 MB.');
+  const seguro = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-120) || 'arquivo';
+  const caminho = `${canal}/${crypto.randomUUID()}_${seguro}`;
+  const { error } = await supabase.storage.from('chat-anexos').upload(caminho, file, { contentType: file.type || undefined, upsert: false });
+  if (error) throw new Error(error.message);
+  return { caminho, nome: file.name, tipo: file.type || 'application/octet-stream', tamanho: file.size, ...(await medidas(file)) };
+}
+
+const urls = new Map<string, { url: string; expira: number }>();
+/** Endereço temporário (1 hora) do arquivo; com baixar, o navegador salva com o nome original. */
+export async function urlAnexo(caminho: string, baixar?: string): Promise<string | null> {
+  const k = `${caminho}|${baixar ?? ''}`;
+  const c = urls.get(k);
+  if (c && c.expira > Date.now()) return c.url;
+  const { data } = await supabase.storage.from('chat-anexos').createSignedUrl(caminho, 3600, baixar ? { download: baixar } : undefined);
+  if (!data?.signedUrl) return null;
+  urls.set(k, { url: data.signedUrl, expira: Date.now() + 50 * 60_000 });
+  return data.signedUrl;
+}
+
+export function tamanhoLegivel(n: number | null): string {
+  if (n == null) return '';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
 }

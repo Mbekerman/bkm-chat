@@ -26,6 +26,12 @@ Para sair, clique na sua foto no canto de baixo à esquerda e em **Sair**.
 - **@** abre a lista de quem está na conversa; escolha com as setas e Enter. Só quem está na conversa pode ser marcado.
 - Links ficam clicáveis.
 
+### Fotos e arquivos
+
+- **Anexar:** o clipe, à esquerda da caixa de escrever, escolhe os arquivos; também dá para **arrastar e soltar** na conversa ou **colar** (Ctrl+V) um print. Até 10 por mensagem, de até 25 MB cada; o texto é opcional. Os anexos aparecem acima da caixa enquanto sobem; o X tira um deles antes de enviar.
+- **Ver:** fotos aparecem na própria conversa; o clique abre em tela cheia, com Baixar, as setas para passar de uma foto a outra e Esc para fechar. Os demais arquivos (PDF, planilha, DWG...) vêm num cartão com o nome e o tamanho; o clique baixa.
+- Só quem está na conversa vê os anexos. Apagar a mensagem apaga os anexos para os outros.
+
 ### Responder, thread, editar e apagar
 
 Passe o mouse sobre a mensagem para ver os botões, ou clique com o **botão direito** nela:
