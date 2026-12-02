@@ -92,7 +92,7 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
         )}
         {erro && <div className="faixa-erro">{erro}<button className="btn-icone" onClick={() => setErro(null)} aria-label="Fechar"><Icone nome="fechar" tam={18} /></button></div>}
         <Fluxo canal={c} membros={membros} arquivado={raiz.arquivado} podeDesarquivar={ehCanal && souAdmin}
-          aoDesarquivar={() => rpc('arquivar', { p_canal: raiz.id, p_sim: false })} aoAbrirFio={abrirFio} />
+          aoDesarquivar={() => rpc('arquivar', { p_canal: raiz.id, p_sim: false })} aoAbrirFio={abrirFio} aoLido={aoMudar} />
       </section>
       {fio && (
         <aside className="painel-fio" aria-label="Thread">
@@ -100,7 +100,7 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
             <span className="conversa-titulo"><strong>Thread</strong><span className="suave pequeno">{c.nome}</span></span>
             <button className="btn-icone" aria-label="Fechar thread" onClick={() => abrirFio(null)}><Icone nome="fechar" /></button>
           </header>
-          <Fluxo key={fio} canal={c} membros={membros} fio={fio} arquivado={raiz.arquivado} podeDesarquivar={false} aoDesarquivar={() => undefined} aoAbrirFio={abrirFio} />
+          <Fluxo key={fio} canal={c} membros={membros} fio={fio} arquivado={raiz.arquivado} podeDesarquivar={false} aoDesarquivar={() => undefined} aoAbrirFio={abrirFio} aoLido={aoMudar} />
         </aside>
       )}
       {janela === 'membros' && <Membros c={c} raiz={raiz} membros={membros} aoFechar={() => setJanela(null)} aoMudar={() => { recarregarMembros(); aoMudar(); }} />}
@@ -111,9 +111,9 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
 }
 
 /** Lista de mensagens (da conversa ou de um fio) com a caixa de escrever embaixo. */
-function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesarquivar, aoAbrirFio }: {
+function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesarquivar, aoAbrirFio, aoLido }: {
   canal: Conversa; membros: Membro[]; fio?: number | null; arquivado: boolean; podeDesarquivar: boolean;
-  aoDesarquivar: () => void; aoAbrirFio: (id: number | null) => void;
+  aoDesarquivar: () => void; aoAbrirFio: (id: number | null) => void; aoLido: () => void;
 }) {
   const { eu } = useSessao();
   const { msgs, carregando, temMais, maisAntigas, erro } = useMensagens(canal.id, fio);
@@ -135,7 +135,8 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
   const ultima = msgs.length ? msgs[msgs.length - 1]!.id : 0;
   useEffect(() => {
     if (!ultima || fio) return;
-    const marcar = () => { if (document.visibilityState === 'visible') chatDb().rpc('marcar_lido', { p_canal: canal.id, p_ate: ultima }); };
+    // o builder do supabase-js só envia o pedido quando é esperado (then/await)
+    const marcar = () => { if (document.visibilityState === 'visible') chatDb().rpc('marcar_lido', { p_canal: canal.id, p_ate: ultima }).then(({ error }) => { if (!error) aoLido(); }); };
     marcar();
     document.addEventListener('visibilitychange', marcar);
     return () => document.removeEventListener('visibilitychange', marcar);
