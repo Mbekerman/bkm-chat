@@ -29,6 +29,10 @@ export function quando(iso: string): string {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 }
 
+/** Conversa a dois ainda sem mensagem: abrir não é contato. Ela fica fora da lista das conversas
+ *  e a pessoa continua em "Pessoas", na ordem do nome, até a primeira mensagem enviada ou recebida. */
+const semMensagem = (c: Conversa) => c.tipo === 'individual' && c.ultima_texto == null;
+
 /** Tela principal: a barra das conversas à esquerda (canais com os subcanais embaixo, grupos e
  *  conversas individuais, pela última mensagem) e a conversa aberta à direita. */
 export default function Conversas() {
@@ -58,6 +62,7 @@ export default function Conversas() {
     const nArq = raiz.filter((c) => c.arquivado).length;
     const b = semAcento(busca.trim());
     const lista = raiz
+      .filter((c) => !semMensagem(c))
       .filter((c) => (arquivados ? c.arquivado : !c.arquivado))
       .filter((c) => c.na_barra || c.id === raizAberta || !!b)
       .map((c) => {
@@ -79,7 +84,7 @@ export default function Conversas() {
   // ficam na barra, depois das conversas, em ordem de nome; o clique abre a conversa.
   const semConversa = useMemo(() => {
     if (arquivados || (filtro !== 'tudo' && filtro !== 'conversas')) return [];
-    const com = new Set(conversas.filter((c) => c.tipo === 'individual').map((c) => c.outro_id));
+    const com = new Set(conversas.filter((c) => c.tipo === 'individual' && !semMensagem(c)).map((c) => c.outro_id));
     const b = semAcento(busca.trim());
     return pessoas
       .filter((p) => p.id !== eu?.id && !com.has(p.id))
@@ -234,7 +239,7 @@ export default function Conversas() {
               <div className="lista-titulo">Pessoas</div>
               {erroPessoa && <div className="lista-vazia erro">{erroPessoa}</div>}
               {semConversa.map((p) => (
-                <div key={p.id} className="linha-conversa" onClick={() => conversarCom(p)} role="button" tabIndex={0}
+                <div key={p.id} className={`linha-conversa${aberta?.tipo === 'individual' && aberta.outro_id === p.id ? ' ativa' : ''}`} onClick={() => conversarCom(p)} role="button" tabIndex={0}
                   onKeyDown={(e) => { if (e.key === 'Enter') conversarCom(p); }}>
                   <Avatar nome={nomeDe(p)} foto={p.foto_url} tam={48} />
                   <div className="linha-meio">
