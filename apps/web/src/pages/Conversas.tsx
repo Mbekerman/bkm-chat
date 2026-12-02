@@ -3,7 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Avatar from '../components/Avatar';
 import Icone from '../components/Icone';
 import ConversaAberta from '../components/Conversa';
-import { NovaConversa, NovoCanal } from '../components/Janelas';
+import { NovaConversa, NovoCanal, NovoGrupo } from '../components/Janelas';
+import PaginaConversa from '../components/PaginaConversa';
+import { useUrl } from '../components/Anexos';
 import { LinhaAchado } from '../components/Busca';
 import GavetaBusca, { type PedidoGaveta } from '../components/GavetaBusca';
 import { buscarMensagens, chatDb, nomeDe, pessoasDoChat, type Achado, type Conversa, type PessoaChat, useConversas } from '../lib/chat';
@@ -35,7 +37,7 @@ export default function Conversas() {
   const [busca, setBusca] = useState('');
   const [arquivados, setArquivados] = useState(false);
   const [menuNovo, setMenuNovo] = useState(false);
-  const [janela, setJanela] = useState<'canal' | 'conversa' | null>(null);
+  const [janela, setJanela] = useState<'canal' | 'conversa' | 'grupo' | null>(null);
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   // canal aberto cujos subcanais a pessoa recolheu (sem isso, o canal aberto mostra os subcanais)
   const [recolhidos, setRecolhidos] = useState<Set<string>>(new Set());
@@ -85,7 +87,14 @@ export default function Conversas() {
 
   // Busca geral: as mensagens de todas as conversas da pessoa, pelo banco (sem acento, palavra
   // pela metade), respeitando o filtro de cima e a lista de arquivados.
-  const [gaveta, setGaveta] = useState<PedidoGaveta | null>(null);
+  const [gaveta, setGavetaBruta] = useState<PedidoGaveta | null>(null);
+  // Terceira coluna: a gaveta de pesquisa ou a página da conversa, uma de cada vez.
+  const [pagina, setPaginaBruta] = useState<string | null>(null);
+  const setGaveta = (g: PedidoGaveta | null) => { setGavetaBruta(g); if (g) setPaginaBruta(null); };
+  const setPagina = (p: string | null) => { setPaginaBruta(p); if (p) setGavetaBruta(null); };
+  // trocar de conversa fecha a página da anterior
+  useEffect(() => { setPaginaBruta((p) => (p && p !== id ? null : p)); }, [id]);
+  const paginaConv = pagina ? conversas.find((c) => c.id === pagina) ?? null : null;
   const [achados, setAchados] = useState<Achado[] | null>(null);
   const [maisAchados, setMaisAchados] = useState(false);
   const [limite, setLimite] = useState(20);
@@ -136,7 +145,7 @@ export default function Conversas() {
   };
 
   return (
-    <div className={`conversas${id ? ' com-aberta' : ''}${gaveta ? ' com-gaveta' : ''}`}>
+    <div className={`conversas${id ? ' com-aberta' : ''}${gaveta || pagina ? ' com-gaveta' : ''}`}>
       <aside className="lista-conversas" aria-label="Conversas">
         <div className="lista-cab">
           <h2>{arquivados ? 'Arquivados' : 'Conversas'}</h2>
@@ -145,6 +154,7 @@ export default function Conversas() {
             {menuNovo && (
               <div className="menu menu-baixo" role="menu" onMouseLeave={() => setMenuNovo(false)}>
                 <button role="menuitem" className="menu-item" onClick={() => { setMenuNovo(false); setJanela('conversa'); }}><Icone nome="conversas" tam={20} /> Nova conversa</button>
+                <button role="menuitem" className="menu-item" onClick={() => { setMenuNovo(false); setJanela('grupo'); }}><Icone nome="grupo" tam={20} /> Novo grupo</button>
                 <button role="menuitem" className="menu-item" onClick={() => { setMenuNovo(false); setJanela('canal'); }}><Icone nome="canal" tam={20} /> Novo canal</button>
               </div>
             )}
@@ -243,7 +253,7 @@ export default function Conversas() {
         </div>
       </aside>
       {id
-        ? <ConversaAberta key={id} id={id} conversa={aberta} todas={conversas} aoMudar={recarregar} aoGaveta={setGaveta} />
+        ? <ConversaAberta key={id} id={id} conversa={aberta} todas={conversas} aoMudar={recarregar} aoGaveta={setGaveta} aoPagina={() => setPagina(pagina === id ? null : id)} />
         : (
           <section className="conversa-aberta vazio-pagina">
             <img src="/bkm-logo.svg" alt="" className="logo-grande" />
@@ -255,6 +265,10 @@ export default function Conversas() {
         <GavetaBusca pedido={gaveta} conversas={conversas} pessoas={pessoas} euId={eu.id} lugar={lugar} quando={quando}
           aoAbrir={abrirAchado} aoFechar={() => setGaveta(null)} />
       )}
+      {pagina && paginaConv && (
+        <PaginaConversa key={pagina} c={paginaConv} todas={conversas} aoFechar={() => setPagina(null)} aoMudar={recarregar} aoGaveta={setGaveta} />
+      )}
+      {janela === 'grupo' && <NovoGrupo aoFechar={() => setJanela(null)} aoCriar={(cid) => { setJanela(null); recarregar(); nav(`/c/${cid}`); }} />}
       {janela === 'canal' && <NovoCanal aoFechar={() => setJanela(null)} aoCriar={(cid) => { setJanela(null); recarregar(); nav(`/c/${cid}`); }} />}
       {janela === 'conversa' && <NovaConversa aoFechar={() => setJanela(null)} aoCriar={(cid) => { setJanela(null); recarregar(); nav(`/c/${cid}`); }} />}
     </div>
@@ -262,7 +276,9 @@ export default function Conversas() {
 }
 
 export function AvatarConversa({ c, tam = 48 }: { c: Conversa; tam?: number }) {
+  const foto = useUrl(c.tipo === 'individual' ? null : c.foto, undefined, 'chat-fotos');
   if (c.tipo === 'individual') return <Avatar nome={c.nome} foto={c.outro_foto} tam={tam} />;
+  if (foto) return <img className="avatar" src={foto} alt="" width={tam} height={tam} />;
   return (
     <span className={`avatar-conversa ${c.tipo}`} style={{ width: tam, height: tam }}>
       <Icone nome={c.tipo === 'grupo' ? 'grupo' : 'canal'} tam={tam * 0.5} />

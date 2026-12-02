@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import Avatar from './Avatar';
 import Icone from './Icone';
 import Compositor from './Compositor';
-import { Confirmar, Membros, NovoSubcanal, Renomear } from './Janelas';
+import { Confirmar, NovoSubcanal } from './Janelas';
 import { BuscaLocal, Trecho } from './Busca';
 import Anexos from './Anexos';
 import type { PedidoGaveta } from './GavetaBusca';
@@ -12,12 +12,14 @@ import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Achado, ty
 import { mensagemErro } from '../lib/supabase';
 import { useSessao } from '../lib/sessao';
 
-type Janela = 'membros' | 'subcanal' | 'renomear' | null;
+type Janela = 'subcanal' | null;
 
 /** A conversa aberta: cabeçalho (com os subcanais do canal em chips), mensagens ao vivo, caixa de
  *  escrever e, quando aberto, o fio de respostas num painel à direita (?fio=N no endereço). */
-export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGaveta }: {
+export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGaveta, aoPagina }: {
   id: string; conversa: Conversa | null; todas: Conversa[]; aoMudar: () => void; aoGaveta: (p: PedidoGaveta) => void;
+  /** abre ou fecha a página da conversa (dados, mídias, pessoas) */
+  aoPagina: () => void;
 }) {
   const { eu } = useSessao();
   const nav = useNavigate();
@@ -25,7 +27,7 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGave
   const fio = params.get('fio') ? Number(params.get('fio')) : null;
   const raiz = c?.pai_id ? todas.find((x) => x.id === c.pai_id) ?? null : c;
   const subs = useMemo(() => (raiz ? todas.filter((x) => x.pai_id === raiz.id).sort((a, b) => (a.nome ?? '').localeCompare(b.nome ?? '', 'pt-BR')) : []), [todas, raiz]);
-  const { membros, recarregar: recarregarMembros } = useMembros(id);
+  const { membros } = useMembros(id);
   const [janela, setJanela] = useState<Janela>(null);
   const [menu, setMenu] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -72,8 +74,8 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGave
       <section className="conversa-aberta">
         <header className="conversa-cab">
           <button className="btn-icone so-estreito" aria-label="Voltar" onClick={() => nav('/')}><Icone nome="voltar" /></button>
-          <AvatarConversa c={raiz} tam={40} />
-          <button className="conversa-titulo" onClick={() => setJanela('membros')}>
+          <button className="avatar-botao" aria-label="Dados da conversa" onClick={aoPagina}><AvatarConversa c={raiz} tam={40} /></button>
+          <button className="conversa-titulo" title="Dados da conversa" onClick={aoPagina}>
             <strong>{titulo}</strong>
             <span className="suave pequeno">{sub}</span>
           </button>
@@ -83,15 +85,14 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGave
             <button className="btn-icone" aria-label="Mais opções" onClick={() => setMenu((v) => !v)}><Icone nome="menu" /></button>
             {menu && (
               <div className="menu menu-baixo direita" role="menu" onMouseLeave={() => setMenu(false)}>
-                <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('membros'); }}><Icone nome="pessoas" tam={20} /> Pessoas</button>
+                <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); aoPagina(); }}>
+                  <Icone nome={raiz.tipo === 'grupo' ? 'grupo' : raiz.tipo === 'individual' ? 'pessoas' : 'canal'} tam={20} />
+                  {raiz.tipo === 'grupo' ? 'Dados do grupo' : raiz.tipo === 'individual' ? 'Dados da conversa' : c.pai_id ? 'Dados do subcanal' : 'Dados do canal'}</button>
                 <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); aoGaveta({ texto: '', titulo: 'Mensagens favoritas', filtros: { favoritas: true, canais: [c.id], ordem: 'recentes', arquivados: true } }); }}>
                   <Icone nome="estrela" tam={20} /> Mensagens favoritas</button>
                 <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); aoGaveta({ texto: '', filtros: { canais: [c.id], arquivados: true } }); }}>
                   <Icone nome="filtro" tam={20} /> Pesquisar com filtros</button>
                 {ehCanal && !raiz.arquivado && <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('subcanal'); }}><Icone nome="canal" tam={20} /> Novo subcanal</button>}
-                {((ehCanal && souAdmin && !(c.tipo === 'sistema' && !c.pai_id)) || c.tipo === 'grupo') && (
-                  <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('renomear'); }}><Icone nome="editar" tam={20} /> Nome e descrição</button>
-                )}
                 {raiz.tipo === 'sistema' && (
                   <button role="menuitem" className="menu-item" onClick={() => rpc('seguir', { p_canal: raiz.id, p_sim: !raiz.na_barra })}>
                     <Icone nome="seguir" tam={20} /> {raiz.na_barra ? 'Deixar de seguir' : 'Seguir'}</button>
@@ -143,9 +144,7 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGave
             alvo={alvo && alvo.fio ? alvo : null} realce={realceFio} />
         </aside>
       )}
-      {janela === 'membros' && <Membros c={c} raiz={raiz} membros={membros} aoFechar={() => setJanela(null)} aoMudar={() => { recarregarMembros(); aoMudar(); }} />}
       {janela === 'subcanal' && <NovoSubcanal pai={raiz} aoFechar={() => setJanela(null)} aoCriar={(sid) => { setJanela(null); aoMudar(); nav(`/c/${sid}`); }} />}
-      {janela === 'renomear' && <Renomear c={c} aoFechar={() => { setJanela(null); aoMudar(); }} />}
     </div>
   );
 }
@@ -276,6 +275,8 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
           <Icone nome="arquivo" tam={20} /> Canal arquivado: dá para ler, não para escrever.
           {podeDesarquivar && <button className="btn texto" onClick={aoDesarquivar}>Desarquivar</button>}
         </div>
+      ) : canal.so_admin_envia && canal.papel !== 'admin' ? (
+        <div className="faixa-arquivado"><Icone nome="canal" tam={20} /> Só os administradores enviam mensagens aqui.</div>
       ) : (
         <Compositor membros={membros} euId={eu?.id ?? ''} aoEnviar={enviar} foco={foco}
           canalAnexos={editando ? undefined : canal.id} soltos={soltos}

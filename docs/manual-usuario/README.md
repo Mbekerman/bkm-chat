@@ -17,7 +17,7 @@ Para sair, clique na sua foto no canto de baixo à esquerda e em **Sair**.
 - **Tipos:** canal (com nome e administradores, ícone #), grupo (três ou mais pessoas) e conversa a dois.
 - **Subcanais:** um canal pode ter subcanais (por exemplo, Viabilidade e Estudo de massa). Eles aparecem embaixo do canal na lista (a seta abre e fecha; no canal aberto, clicar de novo nele também recolhe e mostra) e em chips no alto da conversa. Quem está no canal está em todos os subcanais. Não existe subcanal dentro de subcanal.
 - **Filtros:** Tudo, Não lidas, Canais e Conversas, e a busca pelo nome.
-- **Começar:** o **+** no alto da lista tem **Nova conversa** (uma pessoa abre a conversa a dois, que é sempre a mesma; várias pessoas criam um grupo) e **Novo canal** (quem cria é o administrador). Só aparece quem está habilitado no BKM Chat.
+- **Começar:** o **+** no alto da lista tem **Nova conversa** (uma pessoa abre a conversa a dois, que é sempre a mesma; várias pessoas criam um grupo), **Novo grupo** (nome obrigatório, descrição e as pessoas, mesmo uma só; quem cria é o administrador) e **Novo canal** (quem cria é o administrador). Só aparece quem está habilitado no BKM Chat.
 - **Pessoas na barra:** como a agenda do WhatsApp, todas as pessoas habilitadas no chat com quem você ainda não conversou aparecem no fim da lista, em **Pessoas**, por ordem de nome. Um clique abre a conversa com ela. A busca também as encontra.
 
 ### Escrever
@@ -56,9 +56,17 @@ Passe o mouse sobre a mensagem para ver os botões, ou clique com o **botão dir
 - **Copiar texto**.
 - **Editar** e **Apagar:** só nas suas mensagens. A editada mostra "editada". Apagar pergunta "Tem certeza que deseja excluir essa mensagem?" e, com Excluir, a mensagem fica como "Mensagem apagada" para todos.
 
-### Pessoas, administração e arquivo
+### Dados do grupo, do canal e da conversa
 
-O nome no alto da conversa (ou o menu ⋮) abre **Pessoas**: quem está nela. No canal, o administrador convida, torna outra pessoa administradora e tira alguém; no grupo, qualquer um convida. O menu ⋮ tem ainda **Novo subcanal**, **Nome e descrição**, **Arquivar canal** (só administrador: o canal sai da lista, continua legível e não recebe mensagens; fica em **Arquivados** no fim da lista e pode ser desarquivado) e **Sair**. O último administrador precisa passar a administração antes de sair.
+O nome ou a foto no alto da conversa (ou **Dados do grupo** / **Dados do canal** no menu ⋮) abre a página da conversa à direita, como os dados do grupo no WhatsApp. Esc ou o X fecham.
+
+- **Foto, nome e descrição:** o botão da câmera põe ou troca a foto (recortada no quadrado), **Tirar foto** tira. Clicar no nome ou na descrição edita ali mesmo; Enter ou clicar fora grava, Esc desiste. No canal, só o administrador muda; no grupo, todos, a menos que o administrador limite. Conversa a dois mostra a foto e o e-mail da pessoa. O canal de sistema (do terreno) não troca o nome.
+- **Mídias, Links e Arquivos:** tudo o que foi enviado na conversa (no canal, também nos subcanais, com o nome do subcanal), do mais novo ao mais antigo. A foto abre em tela cheia com **Ver na conversa**; o arquivo baixa no clique; a linha de baixo (quem mandou e quando) leva até a mensagem. **Mensagens favoritas** abre as suas favoritas dali.
+- **Permissões** (só administrador): no grupo, "Só administradores editam nome, foto e descrição", "Só administradores adicionam pessoas" e "Só administradores enviam mensagens"; no canal, só a última (editar e convidar já são do administrador). Com "só administradores enviam", os outros leem e veem o aviso no lugar da caixa de escrever, também nas threads e nos subcanais.
+- **Pessoas:** a lista com quem é Admin. **Adicionar pessoas** aparece para quem pode. No ⋮ de cada pessoa, o administrador tem **Tornar administrador**, **Tirar de administrador** e **Tirar do grupo** (ou do canal). Subcanal tem as mesmas pessoas do canal.
+- **Arquivar canal** (administrador: o canal sai da lista, continua legível e não recebe mensagens; fica em **Arquivados** no fim da lista e pode ser desarquivado) e **Sair**. No canal, o último administrador passa a administração antes de sair; no grupo, se o último administrador sai, quem entrou primeiro vira administrador sozinho.
+
+O menu ⋮ tem também **Novo subcanal**, **Mensagens favoritas** e **Pesquisar com filtros**.
 
 ## Pessoas (só administrador)
 

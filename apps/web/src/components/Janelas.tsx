@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import Avatar from './Avatar';
 import Icone from './Icone';
-import { chatDb, filtrarPessoas, nomeDe, pessoasDoChat, type Conversa, type Membro, type PessoaChat } from '../lib/chat';
+import { chatDb, filtrarPessoas, nomeDe, pessoasDoChat, type Conversa, type PessoaChat } from '../lib/chat';
 import { mensagemErro } from '../lib/supabase';
 import { useSessao } from '../lib/sessao';
 
@@ -26,7 +26,7 @@ export function Janela({ titulo, aoFechar, children, largura = 480 }: { titulo: 
 }
 
 /** Lista das pessoas habilitadas no chat para marcar, com busca aproximada. */
-function SeletorPessoas({ marcadas, aoMudar, tirar = [] }: { marcadas: Set<string>; aoMudar: (s: Set<string>) => void; tirar?: string[] }) {
+export function SeletorPessoas({ marcadas, aoMudar, tirar = [] }: { marcadas: Set<string>; aoMudar: (s: Set<string>) => void; tirar?: string[] }) {
   const { eu } = useSessao();
   const [todas, setTodas] = useState<PessoaChat[]>([]);
   const [busca, setBusca] = useState('');
@@ -88,6 +88,35 @@ export function NovaConversa({ aoFechar, aoCriar }: { aoFechar: () => void; aoCr
   );
 }
 
+/** Novo grupo, como no WhatsApp: nome (obrigatório), descrição e as pessoas; quem cria é o administrador. */
+export function NovoGrupo({ aoFechar, aoCriar }: { aoFechar: () => void; aoCriar: (id: string) => void }) {
+  const [nome, setNome] = useState('');
+  const [descricao, setDescricao] = useState('');
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
+  const [erro, setErro] = useState<string | null>(null);
+  async function criar(e: FormEvent) {
+    e.preventDefault();
+    const { data, error } = await chatDb().rpc('abrir_conversa', { p_pessoas: [...marcadas], p_nome: nome });
+    if (error) { setErro(mensagemErro(error)); return; }
+    if (descricao.trim()) await chatDb().rpc('renomear', { p_canal: data, p_nome: nome, p_descricao: descricao });
+    aoCriar(data as string);
+  }
+  return (
+    <Janela titulo="Novo grupo" aoFechar={aoFechar} largura={520}>
+      <form onSubmit={criar}>
+        <label className="campo">Nome do grupo<input required autoFocus value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} placeholder="Ex.: Visita ao A123" /></label>
+        <label className="campo">Descrição (opcional)<input value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={500} /></label>
+        <div className="campo-rotulo">Pessoas (você será o administrador; a foto se põe depois, nos dados do grupo)</div>
+        <SeletorPessoas marcadas={marcadas} aoMudar={setMarcadas} />
+        <Rodape erro={erro}>
+          <button type="button" className="btn texto" onClick={aoFechar}>Cancelar</button>
+          <button type="submit" className="btn primario" disabled={!nome.trim() || !marcadas.size}>Criar grupo</button>
+        </Rodape>
+      </form>
+    </Janela>
+  );
+}
+
 export function NovoCanal({ aoFechar, aoCriar }: { aoFechar: () => void; aoCriar: (id: string) => void }) {
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
@@ -132,87 +161,6 @@ export function NovoSubcanal({ pai, aoFechar, aoCriar }: { pai: Conversa; aoFech
           <button type="submit" className="btn primario" disabled={!nome.trim()}>Criar subcanal</button>
         </Rodape>
       </form>
-    </Janela>
-  );
-}
-
-export function Renomear({ c, aoFechar }: { c: Conversa; aoFechar: () => void }) {
-  const [nome, setNome] = useState(c.nome ?? '');
-  const [descricao, setDescricao] = useState(c.descricao ?? '');
-  const [erro, setErro] = useState<string | null>(null);
-  async function salvar(e: FormEvent) {
-    e.preventDefault();
-    const { error } = await chatDb().rpc('renomear', { p_canal: c.id, p_nome: nome, p_descricao: descricao || null });
-    if (error) setErro(mensagemErro(error)); else aoFechar();
-  }
-  return (
-    <Janela titulo="Nome e descrição" aoFechar={aoFechar}>
-      <form onSubmit={salvar}>
-        <label className="campo">Nome<input autoFocus value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} /></label>
-        <label className="campo">Descrição<input value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={500} /></label>
-        <Rodape erro={erro}>
-          <button type="button" className="btn texto" onClick={aoFechar}>Cancelar</button>
-          <button type="submit" className="btn primario">Salvar</button>
-        </Rodape>
-      </form>
-    </Janela>
-  );
-}
-
-/** Quem está na conversa: administrador convida, torna administrador e tira; no grupo, qualquer
- *  um convida. Subcanal mostra os membros do canal. */
-export function Membros({ c, raiz, membros, aoFechar, aoMudar }: { c: Conversa; raiz: Conversa; membros: Membro[]; aoFechar: () => void; aoMudar: () => void }) {
-  const { eu } = useSessao();
-  const [convidando, setConvidando] = useState(false);
-  const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
-  const [erro, setErro] = useState<string | null>(null);
-  const souAdmin = raiz.papel === 'admin';
-  const ehCanal = raiz.tipo === 'canal' || raiz.tipo === 'sistema';
-  const podeConvidar = !raiz.arquivado && (raiz.tipo === 'grupo' || (ehCanal && souAdmin));
-
-  async function rpc(fn: string, args: Record<string, unknown>) {
-    setErro(null);
-    const { error } = await chatDb().rpc(fn, args);
-    if (error) setErro(mensagemErro(error)); else aoMudar();
-    return !error;
-  }
-  async function convidar() {
-    if (await rpc('convidar', { p_canal: raiz.id, p_pessoas: [...marcadas] })) { setConvidando(false); setMarcadas(new Set()); }
-  }
-
-  return (
-    <Janela titulo={`Pessoas (${membros.length})`} aoFechar={aoFechar} largura={520}>
-      {c.pai_id && <p className="suave janela-texto">O subcanal tem as mesmas pessoas do canal {raiz.nome}.</p>}
-      {convidando ? (
-        <>
-          <SeletorPessoas marcadas={marcadas} aoMudar={setMarcadas} tirar={membros.map((m) => m.id)} />
-          <Rodape erro={erro}>
-            <button className="btn texto" onClick={() => setConvidando(false)}>Voltar</button>
-            <button className="btn primario" disabled={!marcadas.size} onClick={convidar}>Convidar</button>
-          </Rodape>
-        </>
-      ) : (
-        <>
-          {podeConvidar && <button className="linha-acao" onClick={() => setConvidando(true)}><span className="avatar-acao"><Icone nome="mais" /></span> Convidar pessoas</button>}
-          <div className="seletor-lista alta">
-            {membros.map((m) => (
-              <div key={m.id} className="linha-pessoa">
-                <Avatar nome={nomeDe(m)} foto={m.foto_url} tam={36} />
-                <span className="espaco"><div>{nomeDe(m)}{m.id === eu?.id && ' (você)'}{m.papel === 'admin' && ehCanal && <span className="chip">Administrador</span>}</div>
-                  <div className="suave pequeno">{m.email}</div></span>
-                {souAdmin && ehCanal && m.id !== eu?.id && !raiz.arquivado && (
-                  <>
-                    <button className="btn texto pequeno" onClick={() => rpc('definir_papel', { p_canal: raiz.id, p_pessoa: m.id, p_papel: m.papel === 'admin' ? 'membro' : 'admin' })}>
-                      {m.papel === 'admin' ? 'Tirar admin' : 'Tornar admin'}</button>
-                    <button className="btn texto pequeno" onClick={() => rpc('remover', { p_canal: raiz.id, p_pessoa: m.id })}>Tirar</button>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
-          <Rodape erro={erro}><button className="btn texto" onClick={aoFechar}>Fechar</button></Rodape>
-        </>
-      )}
     </Janela>
   );
 }

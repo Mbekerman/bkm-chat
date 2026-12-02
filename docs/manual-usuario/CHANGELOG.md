@@ -14,3 +14,4 @@
 | 2/dez/2026 | #9 | Busca de mensagens: no campo do alto da barra (em todas as conversas) e pela lupa da conversa e da thread, sem acento e com palavra pela metade, levando direto à mensagem. |
 | 2/dez/2026 | #9 | Favoritar mensagens (estrela só sua) e ver as favoritas de cada conversa ou thread; pesquisa com filtros numa gaveta à direita (onde, de quem, marcações, período, tipo, terreno, favoritas, não lidas, arquivados). |
 | 2/dez/2026 | #10 | Anexos: o clipe, arrastar e soltar ou colar (Ctrl+V de um print) mandam fotos e arquivos de até 25 MB, até 10 por mensagem, com ou sem texto. A foto aparece na conversa e abre grande; o arquivo vem num cartão com Baixar. |
+| 2/dez/2026 | #11 | Dados do grupo e do canal, como no WhatsApp: foto, nome e descrição editados no lugar, mídias, links e arquivos, favoritas, permissões do grupo (só administradores editam, adicionam ou enviam), administradores também no grupo e **Novo grupo** no +. |
