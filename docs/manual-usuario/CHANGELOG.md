@@ -21,3 +21,4 @@
 | 2/dez/2026 | #15 | Abrir a conversa com alguém sem mandar mensagem não leva mais a pessoa ao topo: ela fica em Pessoas até a primeira mensagem enviada ou recebida. |
 | 2/dez/2026 | #16 | Clipe com **Documento ou foto**, **Câmera** (tirar a foto na hora e enviar) e **Localização** (posição do aparelho num cartão com mapa, que abre no Google Maps). |
 | 2/dez/2026 | #17 | Correção: a localização enviada aparecia como balão vazio. |
+| 2/dez/2026 | #18 | O mapa da localização passa a ser o do Google. |

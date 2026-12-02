@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { linkMapa, pegarPosicao, precisaoLegivel, type Local } from '../lib/local';
 import Icone from './Icone';
 import { Janela } from './Janelas';
+import { GMAPS_KEY } from '../lib/config';
 
 const MPX0 = 156543.03392; // metros por pixel no zoom 0, no equador
 
 /** Mapa da posição montado com as imagens do OpenStreetMap (sem chave), com o alfinete no centro e
  *  o círculo da precisão. O zoom se ajusta para o círculo caber. O clique abre no Google Maps. */
 export function MapaLocal({ local, largura = 280, altura = 150 }: { local: Local; largura?: number; altura?: number }) {
+  if (GMAPS_KEY) return <MapaGoogle local={local} largura={largura} altura={altura} />;
   const cos = Math.cos((local.lat * Math.PI) / 180);
   const prec = local.precisao ?? 0;
   const z = Math.max(3, Math.min(17, prec > 0 ? Math.floor(Math.log2((MPX0 * cos * (altura / 2)) / (prec * 1.4))) : 16));
@@ -31,6 +33,33 @@ export function MapaLocal({ local, largura = 280, altura = 150 }: { local: Local
       {raio > 6 && <span className="mapa-precisao" style={{ width: raio * 2, height: raio * 2, marginLeft: -raio, marginTop: -raio }} />}
       <span className="mapa-pino"><Icone nome="local" tam={32} /></span>
       <span className="mapa-credito">© OpenStreetMap</span>
+    </div>
+  );
+}
+
+/** Mapa do Google (Maps Static), com o alfinete e o círculo da precisão desenhado como polígono.
+ *  Mesmo zoom do mapa do OpenStreetMap; imagem em dobro para tela de alta resolução. */
+function MapaGoogle({ local, largura, altura }: { local: Local; largura: number; altura: number }) {
+  const cos = Math.cos((local.lat * Math.PI) / 180);
+  const prec = local.precisao ?? 0;
+  const z = Math.max(3, Math.min(18, prec > 0 ? Math.floor(Math.log2((MPX0 * cos * (altura / 2)) / (prec * 1.4))) : 16));
+  const p = new URLSearchParams({
+    center: `${local.lat},${local.lng}`, zoom: String(z), size: `${Math.round(largura)}x${Math.round(altura)}`, scale: '2',
+    language: 'pt-BR', region: 'BR', key: GMAPS_KEY!,
+  });
+  p.append('markers', `color:red|${local.lat},${local.lng}`);
+  if (prec > 0 && prec / ((MPX0 * cos) / 2 ** z) > 6) {
+    const pts: string[] = [];
+    for (let i = 0; i <= 32; i++) {
+      const a = (i / 32) * 2 * Math.PI;
+      pts.push(`${(local.lat + (prec / 111320) * Math.sin(a)).toFixed(6)},${(local.lng + (prec / (111320 * cos)) * Math.cos(a)).toFixed(6)}`);
+    }
+    p.append('path', `color:0x0b57d080|weight:1|fillcolor:0x0b57d026|${pts.join('|')}`);
+  }
+  return (
+    <div className="mapa-local" style={{ width: largura, height: altura }}>
+      <img className="mapa-google" alt="Mapa da localização" draggable={false} loading="lazy"
+        src={`https://maps.googleapis.com/maps/api/staticmap?${p}`} />
     </div>
   );
 }

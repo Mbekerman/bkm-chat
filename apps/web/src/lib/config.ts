@@ -18,3 +18,6 @@ export const DOMINIO = 'bkm.com.br';
 
 declare const __VERSAO__: { pr: number; build: string };
 export const VERSAO = __VERSAO__;
+/** Chave do Google Maps (variável GOOGLE_MAPS_KEY do serviço; a mesma do BKM Terrenos, restrita por
+ *  site e por API no Google Cloud). Sem ela, o mapa da localização usa o OpenStreetMap. */
+export const GMAPS_KEY = meta('gmaps-key') ?? (import.meta.env.VITE_GOOGLE_MAPS_KEY as string | undefined);
