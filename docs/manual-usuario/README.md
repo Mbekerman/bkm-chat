@@ -18,6 +18,7 @@ Para sair, clique na sua foto no canto de baixo à esquerda e em **Sair**.
 - **Subcanais:** um canal pode ter subcanais (por exemplo, Viabilidade e Estudo de massa). Eles aparecem embaixo do canal na lista (a seta abre e fecha) e em chips no alto da conversa. Quem está no canal está em todos os subcanais. Não existe subcanal dentro de subcanal.
 - **Filtros:** Tudo, Não lidas, Canais e Conversas, e a busca pelo nome.
 - **Começar:** o **+** no alto da lista tem **Nova conversa** (uma pessoa abre a conversa a dois, que é sempre a mesma; várias pessoas criam um grupo) e **Novo canal** (quem cria é o administrador). Só aparece quem está habilitado no BKM Chat.
+- **Pessoas na barra:** como a agenda do WhatsApp, todas as pessoas habilitadas no chat com quem você ainda não conversou aparecem no fim da lista, em **Pessoas**, por ordem de nome. Um clique abre a conversa com ela. A busca também as encontra.
 
 ### Escrever
 

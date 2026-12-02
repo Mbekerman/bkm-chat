@@ -102,6 +102,7 @@ button, input { font: inherit; color: inherit; }
 .linha-conversa:hover { background: var(--m-sc-low); }
 .linha-conversa.ativa { background: var(--m-sc-high); }
 .linha-meio { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.lista-titulo { padding: 16px 24px 6px; color: var(--m-on-var); font-size: 14px; font-weight: 500; }
 .linha-topo, .linha-baixo { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .linha-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .linha-nome.forte { font-weight: 600; }
