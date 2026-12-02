@@ -1,6 +1,6 @@
 # Manual do usuário
 
-O BKM Chat está em construção. Hoje dá para entrar e, para o administrador, cuidar do cadastro de pessoas.
+O BKM Chat está em construção. Hoje dá para conversar em canais, subcanais, grupos e a dois, e o administrador cuida do cadastro de pessoas. Anexos, avisos fora da tela e a ligação com o BKM Terrenos vêm depois.
 
 ## Entrar
 
@@ -9,6 +9,34 @@ Abra o endereço do chat e clique em **Entrar com Google**, com a sua conta @bkm
 Se aparecer "Você ainda não está habilitado no BKM Chat", peça ao TI para liberar o seu acesso.
 
 Para sair, clique na sua foto no canto de baixo à esquerda e em **Sair**.
+
+## Conversas
+
+À esquerda ficam as suas conversas, a mais recente em cima, com a hora da última mensagem e, em azul, quantas você não leu. O **@** azul avisa que você foi marcado.
+
+- **Tipos:** canal (com nome e administradores, ícone #), grupo (três ou mais pessoas) e conversa a dois.
+- **Subcanais:** um canal pode ter subcanais (por exemplo, Viabilidade e Estudo de massa). Eles aparecem embaixo do canal na lista (a seta abre e fecha) e em chips no alto da conversa. Quem está no canal está em todos os subcanais. Não existe subcanal dentro de subcanal.
+- **Filtros:** Tudo, Não lidas, Canais e Conversas, e a busca pelo nome.
+- **Começar:** o **+** no alto da lista tem **Nova conversa** (uma pessoa abre a conversa a dois, que é sempre a mesma; várias pessoas criam um grupo) e **Novo canal** (quem cria é o administrador). Só aparece quem está habilitado no BKM Chat.
+
+### Escrever
+
+- **Enter** envia; **Shift + Enter** pula a linha.
+- **@** abre a lista de quem está na conversa; escolha com as setas e Enter. Só quem está na conversa pode ser marcado.
+- Links ficam clicáveis.
+
+### Responder, thread, editar e apagar
+
+Passe o mouse sobre a mensagem para ver os botões, ou clique com o **botão direito** nela:
+
+- **Responder:** cita a mensagem na própria conversa, como no WhatsApp. Clicar na citação leva até a mensagem original.
+- **Abrir thread:** abre a conversa daquela mensagem num painel à direita, como no Slack. As respostas da thread não enchem a conversa principal: embaixo da mensagem aparece "N respostas", que abre o painel.
+- **Copiar texto**.
+- **Editar** e **Apagar:** só nas suas mensagens. A editada mostra "editada"; a apagada fica como "Mensagem apagada" para todos.
+
+### Pessoas, administração e arquivo
+
+O nome no alto da conversa (ou o menu ⋮) abre **Pessoas**: quem está nela. No canal, o administrador convida, torna outra pessoa administradora e tira alguém; no grupo, qualquer um convida. O menu ⋮ tem ainda **Novo subcanal**, **Nome e descrição**, **Arquivar canal** (só administrador: o canal sai da lista, continua legível e não recebe mensagens; fica em **Arquivados** no fim da lista e pode ser desarquivado) e **Sair**. O último administrador precisa passar a administração antes de sair.
 
 ## Pessoas (só administrador)
 

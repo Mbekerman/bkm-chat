@@ -21,6 +21,7 @@ export default function App() {
     <Routes>
       <Route element={<Moldura />}>
         <Route index element={noChat ? <Conversas /> : <SemChat />} />
+        <Route path="c/:id" element={noChat ? <Conversas /> : <SemChat />} />
         <Route path="pessoas" element={eu.administrador ? <Pessoas /> : <Navigate to="/" replace />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
