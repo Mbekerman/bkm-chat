@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { supabase } from './supabase';
+import { mensagemErro, supabase } from './supabase';
 
 /** Esquema `chat`: o front só lê; toda escrita é pelas funções do banco. */
 export const chatDb = () => supabase.schema('chat');
@@ -27,6 +27,15 @@ export interface Conversa {
   ultima_autor: string | null;
   outro_id: string | null;
   outro_foto: string | null;
+  /** caminho da foto no bucket chat-fotos (o subcanal mostra a do canal) */
+  foto: string | null;
+  so_admin_edita: boolean;
+  so_admin_convida: boolean;
+  so_admin_envia: boolean;
+  /** quem está logado muda nome, descrição e foto */
+  pode_editar: boolean;
+  criado_por: string | null;
+  criado_em: string;
 }
 
 export interface Mensagem {
@@ -288,11 +297,11 @@ export async function subirAnexo(canal: string, file: File): Promise<AnexoNovo> 
 
 const urls = new Map<string, { url: string; expira: number }>();
 /** Endereço temporário (1 hora) do arquivo; com baixar, o navegador salva com o nome original. */
-export async function urlAnexo(caminho: string, baixar?: string): Promise<string | null> {
-  const k = `${caminho}|${baixar ?? ''}`;
+export async function urlAnexo(caminho: string, baixar?: string, bucket = 'chat-anexos'): Promise<string | null> {
+  const k = `${bucket}|${caminho}|${baixar ?? ''}`;
   const c = urls.get(k);
   if (c && c.expira > Date.now()) return c.url;
-  const { data } = await supabase.storage.from('chat-anexos').createSignedUrl(caminho, 3600, baixar ? { download: baixar } : undefined);
+  const { data } = await supabase.storage.from(bucket).createSignedUrl(caminho, 3600, baixar ? { download: baixar } : undefined);
   if (!data?.signedUrl) return null;
   urls.set(k, { url: data.signedUrl, expira: Date.now() + 50 * 60_000 });
   return data.signedUrl;
@@ -304,3 +313,32 @@ export function tamanhoLegivel(n: number | null): string {
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
   return `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
 }
+
+/** Foto do grupo ou do canal: recorta no meio, reduz a 512 px em JPEG, envia e grava na conversa. */
+export async function trocarFoto(canal: string, file: File): Promise<void> {
+  if (!ehImagem(file.type)) throw new Error('Escolha uma imagem (JPG, PNG ou WebP).');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, falha) => {
+      const i = new Image(); i.onload = () => ok(i); i.onerror = () => falha(new Error('Não deu para abrir a imagem.')); i.src = url;
+    });
+    const lado = Math.min(img.naturalWidth, img.naturalHeight);
+    const tam = Math.min(512, lado);
+    const tela = document.createElement('canvas'); tela.width = tam; tela.height = tam;
+    tela.getContext('2d')!.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, tam, tam);
+    const blob = await new Promise<Blob>((ok, falha) => tela.toBlob((b) => (b ? ok(b) : falha(new Error('Não deu para preparar a foto.'))), 'image/jpeg', 0.88));
+    const caminho = `${canal}/${crypto.randomUUID()}.jpg`;
+    const { error } = await supabase.storage.from('chat-fotos').upload(caminho, blob, { contentType: 'image/jpeg', upsert: false });
+    if (error) throw new Error(error.message);
+    const { error: e2 } = await chatDb().rpc('definir_foto', { p_canal: canal, p_caminho: caminho });
+    if (e2) throw new Error(mensagemErro(e2));
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/** Item da página da conversa: uma mídia, um arquivo ou um link, com a mensagem de onde veio. */
+export interface ItemConteudo {
+  mensagem_id: number; canal_id: string; canal_nome: string | null; autor_nome: string; criado_em: string;
+  anexo: Anexo | null; link: string | null;
+}
+export type TipoConteudo = 'midias' | 'links' | 'arquivos';
+export interface Contagem { midias: number; arquivos: number; links: number; favoritas: number }

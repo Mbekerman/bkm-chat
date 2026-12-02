@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Icone from './Icone';
 import { ehImagem, tamanhoLegivel, urlAnexo, type Anexo } from '../lib/chat';
 
-function useUrl(caminho: string, baixar?: string) {
+export function useUrl(caminho: string | null, baixar?: string, bucket?: string) {
   const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => { let vivo = true; urlAnexo(caminho, baixar).then((u) => { if (vivo) setUrl(u); }); return () => { vivo = false; }; }, [caminho, baixar]);
+  useEffect(() => {
+    if (!caminho) { setUrl(null); return; }
+    let vivo = true; urlAnexo(caminho, baixar, bucket).then((u) => { if (vivo) setUrl(u); }); return () => { vivo = false; };
+  }, [caminho, baixar, bucket]);
   return url;
 }
 
@@ -36,7 +39,9 @@ export function CartaoArquivo({ a }: { a: Anexo }) {
 }
 
 /** Imagem em tela cheia, com Baixar; fecha no X, no Esc ou no clique fora; setas trocam a imagem. */
-export function Visualizador({ lista, inicio, aoFechar }: { lista: Anexo[]; inicio: number; aoFechar: () => void }) {
+export function Visualizador({ lista, inicio, aoFechar, extra }: {
+  lista: Anexo[]; inicio: number; aoFechar: () => void; extra?: (i: number) => ReactNode;
+}) {
   const [i, setI] = useState(inicio);
   const a = lista[i]!;
   const url = useUrl(a.caminho);
@@ -53,6 +58,7 @@ export function Visualizador({ lista, inicio, aoFechar }: { lista: Anexo[]; inic
     <div className="visualizador" role="dialog" aria-label={a.nome} onClick={aoFechar}>
       <div className="visualizador-barra" onClick={(e) => e.stopPropagation()}>
         <span className="visualizador-nome">{a.nome}{lista.length > 1 && ` · ${i + 1} de ${lista.length}`}</span>
+        {extra?.(i)}
         <button className="btn-icone" aria-label="Baixar" title="Baixar" onClick={() => baixar(a)}><Icone nome="baixar" /></button>
         <button className="btn-icone" aria-label="Fechar" onClick={aoFechar}><Icone nome="fechar" /></button>
       </div>
