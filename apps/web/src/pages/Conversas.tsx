@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Avatar from '../components/Avatar';
 import Icone from '../components/Icone';
 import ConversaAberta from '../components/Conversa';
 import { NovaConversa, NovoCanal } from '../components/Janelas';
-import { type Conversa, useConversas } from '../lib/chat';
+import { chatDb, nomeDe, pessoasDoChat, type Conversa, type PessoaChat, useConversas } from '../lib/chat';
+import { mensagemErro } from '../lib/supabase';
+import { useSessao } from '../lib/sessao';
 
 type Filtro = 'tudo' | 'nao_lidas' | 'canais' | 'conversas';
 
@@ -33,6 +35,10 @@ export default function Conversas() {
   const [menuNovo, setMenuNovo] = useState(false);
   const [janela, setJanela] = useState<'canal' | 'conversa' | null>(null);
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
+  const { eu } = useSessao();
+  const [pessoas, setPessoas] = useState<PessoaChat[]>([]);
+  const [erroPessoa, setErroPessoa] = useState<string | null>(null);
+  useEffect(() => { pessoasDoChat().then(setPessoas); }, []);
 
   const aberta = conversas.find((c) => c.id === id) ?? null;
   const raizAberta = aberta?.pai_id ?? aberta?.id;
@@ -60,6 +66,25 @@ export default function Conversas() {
       .sort((x, y) => (y.ult.ultima_em > x.ult.ultima_em ? 1 : -1));
     return { linhas: lista, nArquivados: nArq };
   }, [conversas, filtro, busca, arquivados, raizAberta]);
+
+  // Como a agenda do WhatsApp: todas as pessoas do chat com quem ainda não há conversa a dois
+  // ficam na barra, depois das conversas, em ordem de nome; o clique abre a conversa.
+  const semConversa = useMemo(() => {
+    if (arquivados || (filtro !== 'tudo' && filtro !== 'conversas')) return [];
+    const com = new Set(conversas.filter((c) => c.tipo === 'individual').map((c) => c.outro_id));
+    const b = semAcento(busca.trim());
+    return pessoas
+      .filter((p) => p.id !== eu?.id && !com.has(p.id))
+      .filter((p) => !b || semAcento(`${p.nome ?? ''} ${p.email}`).includes(b))
+      .sort((x, y) => nomeDe(x).localeCompare(nomeDe(y), 'pt-BR'));
+  }, [pessoas, conversas, eu, busca, filtro, arquivados]);
+
+  async function conversarCom(p: PessoaChat) {
+    setErroPessoa(null);
+    const { data, error } = await chatDb().rpc('abrir_conversa', { p_pessoas: [p.id] });
+    if (error) { setErroPessoa(mensagemErro(error)); return; }
+    recarregar(); nav(`/c/${data as string}`);
+  }
 
   const alternar = (cid: string) => setAbertos((a) => { const n = new Set(a); if (n.has(cid)) n.delete(cid); else n.add(cid); return n; });
 
@@ -93,7 +118,7 @@ export default function Conversas() {
           {arquivados && <button className="linha-voltar" onClick={() => setArquivados(false)}><Icone nome="voltar" tam={20} /> Voltar às conversas</button>}
           {erro && <div className="lista-vazia erro">{erro}</div>}
           {carregando && <div className="lista-vazia suave">Carregando…</div>}
-          {!carregando && !erro && linhas.length === 0 && (
+          {!carregando && !erro && linhas.length === 0 && semConversa.length === 0 && (
             <div className="lista-vazia suave">{busca ? 'Nada encontrado.' : arquivados ? 'Nenhum canal arquivado.' : 'Nenhuma conversa ainda. Comece pelo + acima.'}</div>
           )}
           {linhas.map(({ c, subs, nao, men, ult }) => {
@@ -137,6 +162,22 @@ export default function Conversas() {
               </div>
             );
           })}
+          {semConversa.length > 0 && (
+            <>
+              <div className="lista-titulo">Pessoas</div>
+              {erroPessoa && <div className="lista-vazia erro">{erroPessoa}</div>}
+              {semConversa.map((p) => (
+                <div key={p.id} className="linha-conversa" onClick={() => conversarCom(p)} role="button" tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter') conversarCom(p); }}>
+                  <Avatar nome={nomeDe(p)} foto={p.foto_url} tam={48} />
+                  <div className="linha-meio">
+                    <span className="linha-nome">{nomeDe(p)}</span>
+                    <span className="linha-previa">{p.email}</span>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
           {!arquivados && nArquivados > 0 && (
             <button className="linha-voltar" onClick={() => setArquivados(true)}><Icone nome="arquivo" tam={20} /> Arquivados ({nArquivados})</button>
           )}
