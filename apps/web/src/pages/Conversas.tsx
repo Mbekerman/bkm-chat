@@ -35,6 +35,8 @@ export default function Conversas() {
   const [menuNovo, setMenuNovo] = useState(false);
   const [janela, setJanela] = useState<'canal' | 'conversa' | null>(null);
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
+  // canal aberto cujos subcanais a pessoa recolheu (sem isso, o canal aberto mostra os subcanais)
+  const [recolhidos, setRecolhidos] = useState<Set<string>>(new Set());
   const { eu } = useSessao();
   const [pessoas, setPessoas] = useState<PessoaChat[]>([]);
   const [erroPessoa, setErroPessoa] = useState<string | null>(null);
@@ -86,7 +88,14 @@ export default function Conversas() {
     recarregar(); nav(`/c/${data as string}`);
   }
 
-  const alternar = (cid: string) => setAbertos((a) => { const n = new Set(a); if (n.has(cid)) n.delete(cid); else n.add(cid); return n; });
+  const alternar = (cid: string, expandido: boolean) => {
+    setAbertos((a) => { const n = new Set(a); if (expandido) n.delete(cid); else n.add(cid); return n; });
+    setRecolhidos((a) => { const n = new Set(a); if (expandido) n.add(cid); else n.delete(cid); return n; });
+  };
+  // Clicar de novo no canal já aberto recolhe ou abre os subcanais; nos outros, abre a conversa.
+  const clicar = (c: Conversa, temSubs: boolean, expandido: boolean) => {
+    if (c.id === id && temSubs) alternar(c.id, expandido); else nav(`/c/${c.id}`);
+  };
 
   return (
     <div className={`conversas${id ? ' com-aberta' : ''}`}>
@@ -122,11 +131,11 @@ export default function Conversas() {
             <div className="lista-vazia suave">{busca ? 'Nada encontrado.' : arquivados ? 'Nenhum canal arquivado.' : 'Nenhuma conversa ainda. Comece pelo + acima.'}</div>
           )}
           {linhas.map(({ c, subs, nao, men, ult }) => {
-            const expandido = subs.length > 0 && (abertos.has(c.id) || raizAberta === c.id);
+            const expandido = subs.length > 0 && (abertos.has(c.id) || (raizAberta === c.id && !recolhidos.has(c.id)));
             return (
               <div key={c.id}>
-                <div className={`linha-conversa${c.id === id ? ' ativa' : ''}`} onClick={() => nav(`/c/${c.id}`)} role="button" tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter') nav(`/c/${c.id}`); }}>
+                <div className={`linha-conversa${c.id === id ? ' ativa' : ''}`} onClick={() => clicar(c, subs.length > 0, expandido)} role="button" tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter') clicar(c, subs.length > 0, expandido); }}>
                   <AvatarConversa c={c} />
                   <div className="linha-meio">
                     <div className="linha-topo">
@@ -143,7 +152,7 @@ export default function Conversas() {
                       {nao > 0 && <span className="selo-nao-lidas">{nao}</span>}
                       {subs.length > 0 && (
                         <button className="btn-sub" aria-label={expandido ? 'Esconder subcanais' : 'Mostrar subcanais'} aria-expanded={expandido}
-                          onClick={(e) => { e.stopPropagation(); alternar(c.id); }}>
+                          onClick={(e) => { e.stopPropagation(); alternar(c.id, expandido); }}>
                           <span className={`seta${expandido ? ' aberta' : ''}`}><Icone nome="seta" tam={18} /></span>
                         </button>
                       )}
