@@ -52,7 +52,7 @@ for (x, y) in pts:
                 out.append(f'<g transform="translate({X:.1f} {Y:.1f}) rotate({r:.0f}) scale({s:.2f}) translate(-20 -20)">{body}</g>')
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{W}" viewBox="0 0 {W} {W}">
 <!-- Desenhos de construção em linha fina, tom sobre tom, para o fundo das conversas (como o fundo do WhatsApp). -->
-<g fill="none" stroke="#d3dbe6" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+<g fill="none" stroke="#e0e6ee" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round">
 {chr(10).join(out)}
 </g></svg>'''
 open(__import__('pathlib').Path(__file__).resolve().parents[2] / 'apps/web/public/grafismo.svg', 'w').write(svg)
