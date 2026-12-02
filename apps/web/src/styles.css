@@ -233,3 +233,4 @@ button, input { font: inherit; color: inherit; }
 .opcao-mencao > span:nth-of-type(1) { white-space: nowrap; }
 /* Fundo das conversas: desenhos de construção em linha fina, tom sobre tom, como o fundo do WhatsApp (tools/grafismo/gera.py). */
 .mensagens { background: var(--m-sc-low) url('/grafismo.svg') repeat; background-size: 600px; }
+.aviso-ok { color: #146c2e; }

@@ -10,13 +10,37 @@
 	# arquivos com hash no nome: guardar por um ano
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
+	# Lista do Google Workspace (services/diretorio, serviço chat-diretorio do Cloud Run), a pedido
+	# do administrador na página Pessoas, com o login do Supabase. Sem DIRETORIO_URL, responde 502.
+	handle /diretorio/* {
+		@diretorio {
+			method POST GET
+			path /diretorio/sincronizar /diretorio/saude
+		}
+		handle @diretorio {
+			reverse_proxy {$DIRETORIO_URL:http://127.0.0.1:9} {
+				header_up Host {upstream_hostport}
+				header_up -Cookie
+				header_down -Set-Cookie
+				transport http {
+					response_header_timeout 120s
+				}
+			}
+		}
+		respond 404
+	}
 	# a página: o Caddy põe as variáveis do serviço nas metas (templates) e nunca guarda em cache
-	@pagina not path /assets/* /favicon.svg /bkm-logo.svg
+	@pagina not path /assets/* /favicon.svg /bkm-logo.svg /diretorio/*
 	header @pagina Cache-Control "no-cache"
 	templates @pagina {
 		mime text/html
 		between {% %}
 	}
-	try_files {path} /index.html
+	# rotas do React caem no index.html (menos o que vai para o serviço da lista do Google)
+	@spa {
+		not path /diretorio/*
+		file {path} /index.html
+	}
+	rewrite @spa {file_match.relative}
 	file_server
 }

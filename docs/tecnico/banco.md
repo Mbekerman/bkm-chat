@@ -27,10 +27,11 @@ Funções (todas `security definer`, só para `authenticated`):
 | `pessoas.eu()`, `pessoas.eh_administrador()`, `pessoas.habilitado(sistema)` | Quem está logado, se é administrador e se está habilitado no sistema |
 | `pessoas.habilitar(pessoa, sistema, sim)` | Só administrador; grava no histórico |
 | `pessoas.incluir(email, nome)` | Só administrador; inclui pessoa da BKM antes do primeiro login |
+| `pessoas.sincronizar_diretorio(usuarios)` | Só administrador; recebe a lista do Google Workspace (e-mail, nome, foto, suspenso) do serviço `chat-diretorio`: cria quem falta com `origem = 'workspace'` e sem sistema, troca nome e foto (vazio não apaga; foto só `https://` ou `data:image/...;base64`), desativa quem está suspenso no Google (nunca reativa) e ignora e-mail de fora dos domínios |
 
 Semeados como administradores e habilitados no chat: moises@ e rafael.gava@.
 
-A leitura da lista do Google Workspace (Directory API) entra num PR seguinte.
+A lista do Google Workspace (Directory API) é lida pelo serviço `services/diretorio` (ver o README dele) e gravada por `pessoas.sincronizar_diretorio`.
 
 ## Esquema `chat` (conversas)
 

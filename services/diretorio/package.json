@@ -1,0 +1,12 @@
+{
+  "name": "bkm-chat-diretorio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lê a lista de pessoas do Google Workspace (nome e foto) para o cadastro central do BKM Chat",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/servidor.js",
+    "test": "node --test test/*.test.js"
+  }
+}

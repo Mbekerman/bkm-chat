@@ -14,6 +14,7 @@ Projeto `bkm-terrenos`, região `southamerica-east1`, porta 8080, acesso públic
 
 - `bkm-chat-dev`, gatilho do Cloud Build no push da `develop`.
 - `bkm-chat`, gatilho no push da `main`.
+- `chat-diretorio` (`services/diretorio`): lê a lista do Google Workspace para a página Pessoas. Implantado à mão pelo Cloud Shell, com a conta de serviço `chat-diretorio@` e a delegação no Admin do Google; passo a passo no `services/diretorio/README.md`. O site o alcança em `/diretorio/*` pela variável `DIRETORIO_URL` (sem ela, o botão avisa que o serviço não está ligado).
 
 ## Login Google no Supabase
 
