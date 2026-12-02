@@ -12,3 +12,4 @@
 | 2/dez/2026 | #8 | No ambiente de desenvolvimento, o número da versão ("PR #8") aparece embaixo do selo Dev, ao lado do logo. |
 | 2/dez/2026 | #8 | Respostas em thread contam como não lidas para quem escreveu a mensagem, respondeu ou foi marcado nela, na barra e na própria mensagem ("3 respostas" com o número em destaque). |
 | 2/dez/2026 | #9 | Busca de mensagens: no campo do alto da barra (em todas as conversas) e pela lupa da conversa e da thread, sem acento e com palavra pela metade, levando direto à mensagem. |
+| 2/dez/2026 | #10 | Favoritar mensagens (estrela só sua) e ver as favoritas de cada conversa ou thread; pesquisa com filtros numa gaveta à direita (onde, de quem, marcações, período, tipo, terreno, favoritas, não lidas, arquivados). |

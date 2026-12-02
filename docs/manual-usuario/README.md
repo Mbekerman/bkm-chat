@@ -34,11 +34,18 @@ Passe o mouse sobre a mensagem para ver os botões, ou clique com o **botão dir
 - **Abrir thread:** abre a conversa daquela mensagem num painel à direita, como no Slack. As respostas da thread não enchem a conversa principal: embaixo da mensagem aparece "N respostas", que abre o painel.
 - **Respostas não lidas na thread:** se você escreveu a mensagem, respondeu nela ou foi marcado nela, cada resposta nova conta como não lida no número da barra e aparece em destaque, com o número, no "N respostas" da mensagem. Abrir a thread marca como lida. Ler a conversa não lê a thread.
 
+### Mensagens favoritas
+
+- No menu da mensagem (botão direito) ou na barra de ações, **Favoritar** põe uma estrela na mensagem, que aparece ao lado da hora; **Desfavoritar** tira. A estrela é só sua.
+- **Mensagens favoritas**, no ⋮ do canal, subcanal ou conversa, abre a gaveta com as suas favoritas dali; a estrela no cabeçalho da thread mostra as da thread. Na gaveta, "Só favoritas" vale em qualquer lugar e combina com os outros filtros.
+- Mensagem apagada sai das favoritas de todos.
+
 ### Buscar
 
 - **Busca geral:** o campo "Pesquisar conversas e mensagens", no alto da barra, acha conversas pelo nome, pessoas e, embaixo, em **Mensagens**, as mensagens de todas as suas conversas, com a palavra destacada, onde estão e quando. O clique abre a conversa (ou a thread) já na mensagem, que pisca. Os filtros Não lidas, Canais e Conversas valem também para as mensagens; "Mostrar mais mensagens" traz mais.
 - **Lupa da conversa:** a lupa no cabeçalho do canal, subcanal ou conversa busca só ali (com as respostas das threads dele). Mostra "1 de N"; as setas, Enter (mais antiga) e Shift+Enter (mais recente) andam entre os resultados, e as palavras ficam destacadas nos balões. Esc fecha.
 - **Lupa da thread:** a mesma busca, só na thread aberta ao lado.
+- **Pesquisar com filtros:** o ícone de filtro no campo de busca, "Pesquisar com filtros" no fim dos resultados ou no ⋮ da conversa abrem a gaveta da direita com o texto e os filtros: **Onde** (todos os canais, todas as conversas e/ou os lugares marcados um a um, com ou sem os subcanais), **De**, **Marca** (com "Me marcaram"), **Com** (conversas em que a pessoa está), **Período**, **Tipo** (fora de thread, respostas em thread, com link), **Terreno** (código), **Situação** (só favoritas, só não lidas, incluir arquivados) e **Ordenar** (relevância ou mais recentes). O clique no resultado leva à mensagem e a gaveta fica aberta; Esc ou o X fecham.
 - A busca ignora acentos e maiúsculas e acha palavra pela metade ("viab" acha "viabilidade"); com várias palavras, acha as mensagens que têm todas, em qualquer ordem. Só aparecem conversas em que você está; mensagem apagada nunca aparece e a editada é achada pelo texto atual.
 - **Copiar texto**.
 - **Editar** e **Apagar:** só nas suas mensagens. A editada mostra "editada". Apagar pergunta "Tem certeza que deseja excluir essa mensagem?" e, com Excluir, a mensagem fica como "Mensagem apagada" para todos.

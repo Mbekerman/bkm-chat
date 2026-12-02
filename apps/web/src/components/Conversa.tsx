@@ -5,6 +5,7 @@ import Icone from './Icone';
 import Compositor from './Compositor';
 import { Confirmar, Membros, NovoSubcanal, Renomear } from './Janelas';
 import { BuscaLocal, Trecho } from './Busca';
+import type { PedidoGaveta } from './GavetaBusca';
 import { AvatarConversa, quando } from '../pages/Conversas';
 import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Achado, type Conversa, type Membro, type Mensagem } from '../lib/chat';
 import { mensagemErro } from '../lib/supabase';
@@ -14,7 +15,9 @@ type Janela = 'membros' | 'subcanal' | 'renomear' | null;
 
 /** A conversa aberta: cabeçalho (com os subcanais do canal em chips), mensagens ao vivo, caixa de
  *  escrever e, quando aberto, o fio de respostas num painel à direita (?fio=N no endereço). */
-export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id: string; conversa: Conversa | null; todas: Conversa[]; aoMudar: () => void }) {
+export default function ConversaAberta({ id, conversa: c, todas, aoMudar, aoGaveta }: {
+  id: string; conversa: Conversa | null; todas: Conversa[]; aoMudar: () => void; aoGaveta: (p: PedidoGaveta) => void;
+}) {
   const { eu } = useSessao();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -80,6 +83,10 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
             {menu && (
               <div className="menu menu-baixo direita" role="menu" onMouseLeave={() => setMenu(false)}>
                 <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('membros'); }}><Icone nome="pessoas" tam={20} /> Pessoas</button>
+                <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); aoGaveta({ texto: '', titulo: 'Mensagens favoritas', filtros: { favoritas: true, canais: [c.id], ordem: 'recentes', arquivados: true } }); }}>
+                  <Icone nome="estrela" tam={20} /> Mensagens favoritas</button>
+                <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); aoGaveta({ texto: '', filtros: { canais: [c.id], arquivados: true } }); }}>
+                  <Icone nome="filtro" tam={20} /> Pesquisar com filtros</button>
                 {ehCanal && !raiz.arquivado && <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('subcanal'); }}><Icone nome="canal" tam={20} /> Novo subcanal</button>}
                 {((ehCanal && souAdmin && !(c.tipo === 'sistema' && !c.pai_id)) || c.tipo === 'grupo') && (
                   <button role="menuitem" className="menu-item" onClick={() => { setMenu(false); setJanela('renomear'); }}><Icone nome="editar" tam={20} /> Nome e descrição</button>
@@ -124,6 +131,8 @@ export default function ConversaAberta({ id, conversa: c, todas, aoMudar }: { id
             <span className="conversa-titulo"><strong>Thread</strong><span className="suave pequeno">{c.nome}</span></span>
             <button className={`btn-icone${lupaFio ? ' ligado' : ''}`} aria-label="Pesquisar na thread" title="Pesquisar na thread"
               onClick={() => { setLupaFio((v) => !v); setRealceFio(''); }}><Icone nome="busca" /></button>
+            <button className="btn-icone" aria-label="Favoritas da thread" title="Favoritas da thread"
+              onClick={() => aoGaveta({ texto: '', titulo: 'Favoritas da thread', filtros: { favoritas: true, fio, ordem: 'recentes', arquivados: true } })}><Icone nome="estrelaVazia" /></button>
             <button className="btn-icone" aria-label="Fechar thread" onClick={() => abrirFio(null)}><Icone nome="fechar" /></button>
           </header>
           {lupaFio && <BuscaLocal key={fio} filtros={{ fio, arquivados: true }} placeholder="Pesquisar na thread"
@@ -198,6 +207,11 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
     if (error) setFalha(mensagemErro(error));
   }
 
+  async function favoritar(m: Mensagem) {
+    const { error } = await chatDb().rpc('favoritar', { p_mensagem: m.id, p_sim: !m.favorita });
+    if (error) setFalha(mensagemErro(error)); else reler(m.id);
+  }
+
   const irPara = (mid: number) => {
     const el = document.getElementById(`m${fio ?? ''}-${mid}`);
     if (!el) return;
@@ -242,7 +256,7 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
                 emFio={!!fio} somenteLeitura={arquivado}
                 aoResponder={() => { setEditando(null); setRespondendo(m); setFoco((f) => f + 1); }}
                 aoFio={() => aoAbrirFio(m.id)} aoEditar={() => { setRespondendo(null); setEditando(m); setFoco((f) => f + 1); }}
-                aoApagar={() => setAApagar(m)} aoIrPara={irPara} realce={realce} />
+                aoApagar={() => setAApagar(m)} aoIrPara={irPara} realce={realce} aoFavoritar={() => favoritar(m)} />
             </Fragment>
           );
         })}
@@ -282,10 +296,10 @@ function dia(iso: string) {
   return d.toLocaleDateString('pt-BR', { weekday: dias < 7 ? 'long' : undefined, day: '2-digit', month: 'long', year: d.getFullYear() === h.getFullYear() ? undefined : 'numeric' });
 }
 
-function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, somenteLeitura, aoResponder, aoFio, aoEditar, aoApagar, aoIrPara, realce }: {
+function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, somenteLeitura, aoResponder, aoFio, aoEditar, aoApagar, aoIrPara, realce, aoFavoritar }: {
   m: Mensagem; minha: boolean; seguida: boolean; mostrarNome: boolean; citada: Mensagem | null; membros: Membro[]; idDom: string;
   emFio: boolean; somenteLeitura: boolean; aoResponder: () => void; aoFio: () => void; aoEditar: () => void; aoApagar: () => void; aoIrPara: (id: number) => void;
-  realce: string;
+  realce: string; aoFavoritar: () => void;
 }) {
   const apagada = !!m.apagado_em;
   const autor = { nome: m.autor_nome, email: m.autor_email };
@@ -308,6 +322,7 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
           {!somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoResponder)}><Icone nome="responder" tam={20} /> Responder</button>}
           {!somenteLeitura && !emFio && <button role="menuitem" className="menu-item" onClick={acao(aoFio)}><Icone nome="fio" tam={20} /> Abrir thread</button>}
           <button role="menuitem" className="menu-item" onClick={acao(() => navigator.clipboard?.writeText(m.texto ?? ''))}><Icone nome="copiar" tam={20} /> Copiar texto</button>
+          <button role="menuitem" className="menu-item" onClick={acao(aoFavoritar)}><Icone nome={m.favorita ? 'estrela' : 'estrelaVazia'} tam={20} /> {m.favorita ? 'Desfavoritar' : 'Favoritar'}</button>
           {minha && !somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoEditar)}><Icone nome="editar" tam={20} /> Editar</button>}
           {minha && !somenteLeitura && <button role="menuitem" className="menu-item" onClick={acao(aoApagar)}><Icone nome="apagar" tam={20} /> Apagar</button>}
         </div>
@@ -324,7 +339,7 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
           )}
           <div className="balao-texto">
             {apagada ? <em>Mensagem apagada</em> : <Texto texto={m.texto ?? ''} mencoes={m.mencoes} membros={membros} realce={realce} />}
-            <span className="balao-hora">{m.editado_em && !apagada ? 'editada · ' : ''}{hora}</span>
+            <span className="balao-hora">{m.favorita && <span className="balao-estrela" title="Favorita"><Icone nome="estrela" tam={14} /></span>}{m.editado_em && !apagada ? 'editada · ' : ''}{hora}</span>
           </div>
         </div>
         {!emFio && m.respostas > 0 && (
@@ -338,6 +353,7 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
       {!apagada && (
         <div className="acoes-msg" role="toolbar" aria-label="Ações da mensagem">
           {!somenteLeitura && <button className="btn-icone" title="Responder" aria-label="Responder" onClick={aoResponder}><Icone nome="responder" tam={18} /></button>}
+          <button className="btn-icone" title={m.favorita ? 'Desfavoritar' : 'Favoritar'} aria-label={m.favorita ? 'Desfavoritar' : 'Favoritar'} onClick={aoFavoritar}><Icone nome={m.favorita ? 'estrela' : 'estrelaVazia'} tam={18} /></button>
           {!somenteLeitura && !emFio && <button className="btn-icone" title="Abrir thread" aria-label="Abrir thread" onClick={aoFio}><Icone nome="fio" tam={18} /></button>}
           <button className="btn-icone" title="Copiar texto" aria-label="Copiar texto" onClick={() => navigator.clipboard?.writeText(m.texto ?? '')}><Icone nome="copiar" tam={18} /></button>
           {minha && !somenteLeitura && <button className="btn-icone" title="Editar" aria-label="Editar" onClick={aoEditar}><Icone nome="editar" tam={18} /></button>}

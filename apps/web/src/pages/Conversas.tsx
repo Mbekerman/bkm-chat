@@ -5,6 +5,7 @@ import Icone from '../components/Icone';
 import ConversaAberta from '../components/Conversa';
 import { NovaConversa, NovoCanal } from '../components/Janelas';
 import { LinhaAchado } from '../components/Busca';
+import GavetaBusca, { type PedidoGaveta } from '../components/GavetaBusca';
 import { buscarMensagens, chatDb, nomeDe, pessoasDoChat, type Achado, type Conversa, type PessoaChat, useConversas } from '../lib/chat';
 import { mensagemErro } from '../lib/supabase';
 import { useSessao } from '../lib/sessao';
@@ -84,6 +85,7 @@ export default function Conversas() {
 
   // Busca geral: as mensagens de todas as conversas da pessoa, pelo banco (sem acento, palavra
   // pela metade), respeitando o filtro de cima e a lista de arquivados.
+  const [gaveta, setGaveta] = useState<PedidoGaveta | null>(null);
   const [achados, setAchados] = useState<Achado[] | null>(null);
   const [maisAchados, setMaisAchados] = useState(false);
   const [limite, setLimite] = useState(20);
@@ -134,7 +136,7 @@ export default function Conversas() {
   };
 
   return (
-    <div className={`conversas${id ? ' com-aberta' : ''}`}>
+    <div className={`conversas${id ? ' com-aberta' : ''}${gaveta ? ' com-gaveta' : ''}`}>
       <aside className="lista-conversas" aria-label="Conversas">
         <div className="lista-cab">
           <h2>{arquivados ? 'Arquivados' : 'Conversas'}</h2>
@@ -151,6 +153,8 @@ export default function Conversas() {
         <label className="busca">
           <Icone nome="busca" tam={20} />
           <input placeholder="Pesquisar conversas e mensagens" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <button className="btn-icone pequeno" type="button" title="Pesquisa com filtros" aria-label="Pesquisa com filtros"
+            onClick={(e) => { e.preventDefault(); setGaveta({ texto: busca.trim(), filtros: {} }); }}><Icone nome="filtro" tam={20} /></button>
         </label>
         {!arquivados && (
           <div className="chips-filtro" role="tablist">
@@ -230,6 +234,7 @@ export default function Conversas() {
                 <LinhaAchado key={a.id} a={a} busca={busca.trim()} lugar={lugar(a.canal_id)} quando={quando(a.criado_em)} aoAbrir={() => abrirAchado(a)} />
               ))}
               {maisAchados && <button className="linha-voltar" onClick={() => setLimite((l) => l + 30)}>Mostrar mais mensagens</button>}
+              <button className="linha-voltar" onClick={() => setGaveta({ texto: busca.trim(), filtros: {} })}><Icone nome="filtro" tam={20} /> Pesquisar com filtros</button>
             </>
           )}
           {!arquivados && nArquivados > 0 && (
@@ -238,7 +243,7 @@ export default function Conversas() {
         </div>
       </aside>
       {id
-        ? <ConversaAberta key={id} id={id} conversa={aberta} todas={conversas} aoMudar={recarregar} />
+        ? <ConversaAberta key={id} id={id} conversa={aberta} todas={conversas} aoMudar={recarregar} aoGaveta={setGaveta} />
         : (
           <section className="conversa-aberta vazio-pagina">
             <img src="/bkm-logo.svg" alt="" className="logo-grande" />
@@ -246,6 +251,10 @@ export default function Conversas() {
             <p className="suave">Escolha uma conversa à esquerda ou comece uma nova pelo +.</p>
           </section>
         )}
+      {gaveta && eu && (
+        <GavetaBusca pedido={gaveta} conversas={conversas} pessoas={pessoas} euId={eu.id} lugar={lugar} quando={quando}
+          aoAbrir={abrirAchado} aoFechar={() => setGaveta(null)} />
+      )}
       {janela === 'canal' && <NovoCanal aoFechar={() => setJanela(null)} aoCriar={(cid) => { setJanela(null); recarregar(); nav(`/c/${cid}`); }} />}
       {janela === 'conversa' && <NovaConversa aoFechar={() => setJanela(null)} aoCriar={(cid) => { setJanela(null); recarregar(); nav(`/c/${cid}`); }} />}
     </div>

@@ -248,3 +248,26 @@ mark { background: #ffe082; color: inherit; border-radius: 3px; padding: 0 1px; 
 .linha-achado { align-items: flex-start; }
 .achado-texto { color: var(--m-on-var); font-size: 14px; line-height: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
 .achado-texto strong { font-weight: 500; color: var(--m-on-surface); }
+.balao-estrela { display: inline-flex; vertical-align: -2px; margin-right: 4px; color: var(--m-on-var); }
+
+/* Gaveta da pesquisa com filtros, à direita */
+.conversas.com-gaveta { grid-template-columns: minmax(300px, 360px) 1fr minmax(340px, 400px); }
+.gaveta-busca { background: var(--m-card); border-radius: 16px; min-height: 0; display: flex; flex-direction: column; }
+.gaveta-cab { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 8px 8px 8px 24px; font-size: 18px; }
+.gaveta-cab strong { font-weight: 400; }
+.gaveta-campo { margin: 0 16px 8px; }
+.busca .btn-icone.pequeno { width: 32px; height: 32px; margin-right: -8px; }
+.gaveta-rolagem { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; }
+.gaveta-alterna { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 44px; padding: 0 24px; border: 0; background: none; cursor: pointer; font-weight: 500; color: var(--m-on-surface); }
+.gaveta-filtros { padding: 0 24px 8px; border-bottom: 1px solid var(--m-sc-high); display: grid; gap: 14px; }
+.filtro-rotulo { font-size: 13px; font-weight: 500; color: var(--m-on-var); margin-bottom: 6px; }
+.filtro .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.filtro .chip-filtro { height: 30px; font-size: 13px; padding: 0 10px; }
+.lista-marcar { margin-top: 8px; max-height: 220px; overflow-y: auto; border: 1px solid var(--m-outline-var); border-radius: 12px; padding: 4px 0; }
+.marcar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; cursor: pointer; font-size: 14px; }
+.marcar.sub { padding-left: 36px; }
+.marcar.forte { border-top: 1px solid var(--m-sc-high); margin-top: 4px; padding-top: 8px; }
+.marcar:hover { background: var(--m-sc-low); }
+.datas { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; font-size: 13px; color: var(--m-on-var); }
+.datas input, .campo-texto { height: 36px; border: 1px solid var(--m-outline-var); border-radius: 8px; padding: 0 10px; font: inherit; background: transparent; color: var(--m-on-surface); }
+.campo-texto { width: 100%; }

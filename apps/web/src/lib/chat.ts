@@ -45,6 +45,8 @@ export interface Mensagem {
   respostas: number;
   /** respostas da thread ainda não lidas por quem está logado (só de quem segue a thread) */
   respostas_nao_lidas: number;
+  /** quem está logado favoritou */
+  favorita: boolean;
   ultima_resposta_em: string | null;
   mencoes: string[];
 }
@@ -85,7 +87,7 @@ export function useConversas() {
   return { conversas, erro, carregando, recarregar: carregar };
 }
 
-const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas';
+const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas,favorita';
 const PAGINA = 60;
 
 /** Mensagens de uma conversa (ou de um fio), ao vivo. */
@@ -213,7 +215,7 @@ export interface FiltrosBusca {
   canais?: string[]; subcanais?: boolean; onde?: ('canais' | 'conversas')[]; fio?: number;
   de?: string[]; com?: string[]; menciona?: string[]; desde?: string; ate?: string;
   tipo?: 'conversa' | 'thread' | 'link'; objeto_id?: string; arquivados?: boolean; nao_lidas?: boolean;
-  ordem?: 'relevancia' | 'recentes';
+  favoritas?: boolean; ordem?: 'relevancia' | 'recentes';
 }
 
 export async function buscarMensagens(texto: string, filtros: FiltrosBusca = {}, limite = 30): Promise<Achado[]> {
