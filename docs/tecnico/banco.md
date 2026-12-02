@@ -61,6 +61,7 @@ Migration `20261202000200_chat.sql`. Toda escrita passa por funções `security 
 | `chat.enviar(canal, texto, mencoes, resposta_a, fio, anexos)` | Membro, canal não arquivado; descarta @ de quem não está na conversa. `anexos` (jsonb, até 10): cada caminho precisa já estar no bucket `chat-anexos`, enviado pela própria pessoa, na pasta da conversa e sem outra mensagem; com anexo o texto é opcional |
 | `anexos` (tabela) | Arquivos de cada mensagem: `caminho` no bucket (`{canal}/{uuid}_{nome}`), nome original, tipo e tamanho (do Storage), largura e altura das imagens. Lê quem está na conversa, salvo mensagem apagada. `v_mensagens.anexos` traz a lista |
 | Bucket `chat-anexos` | Privado, 25 MB por arquivo. Enviar: `chat.pode_enviar_anexo` (pasta = conversa em que a pessoa está, não arquivada). Ler: `chat.pode_ler_anexo` (quem enviou, ou quem está na conversa com a mensagem não apagada). O front pede endereço assinado de 1 hora. Nada é apagado de verdade |
+| Áudio | É um anexo comum (tipo `audio/*`) no `chat-anexos`; a prévia de `minhas_conversas` diz "Áudio" (migration `20261202000900_audio.sql`) |
 | `chat.editar(mensagem, texto, mencoes)`, `chat.apagar(mensagem)` | Só o autor; guardam o texto anterior em `versoes` |
 | `chat.marcar_fio_lido(fio, ate)` | Marca a thread como lida até a resposta `ate` (membro da conversa) |
 | `chat.fio_nao_lidas(fio)` | Respostas não lidas da thread para quem está logado; 0 se não a segue. Segue a thread quem escreveu a mãe, quem respondeu e quem foi marcado nela (`chat._segue_fio`) |

@@ -32,6 +32,12 @@ Para sair, clique na sua foto no canto de baixo à esquerda e em **Sair**.
 - **Ver:** fotos aparecem na própria conversa; o clique abre em tela cheia, com Baixar, as setas para passar de uma foto a outra e Esc para fechar. Os demais arquivos (PDF, planilha, DWG...) vêm num cartão com o nome e o tamanho; o clique baixa.
 - Só quem está na conversa vê os anexos. Apagar a mensagem apaga os anexos para os outros.
 
+### Áudio
+
+- Com a caixa de escrever vazia, o botão de enviar vira um **microfone**. O clique começa a gravar (na primeira vez o navegador pede licença para usar o microfone); a linha mostra o tempo, a lixeira para **descartar** e o botão para **enviar**. Até 30 minutos por áudio.
+- O áudio chega na conversa com play e pausa, a barra para pular, o tempo, a velocidade (1x, 1,5x, 2x) e Baixar. Na barra lateral a conversa mostra "Áudio".
+- Não há transcrição do áudio por ora.
+
 ### Responder, thread, editar e apagar
 
 Passe o mouse sobre a mensagem para ver os botões, ou clique com o **botão direito** nela:

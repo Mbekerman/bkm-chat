@@ -31,6 +31,7 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
   const entrada = useRef<HTMLInputElement>(null);
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
+  const grav = useGravador();
 
   function anexar(files: File[]) {
     if (!canalAnexos || !files.length) return;
@@ -77,6 +78,18 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
     requestAnimationFrame(() => { t.focus(); t.setSelectionRange(antes.length, antes.length); });
   }
 
+  async function enviarAudio() {
+    const file = await grav.parar();
+    if (!file || !canalAnexos) return;
+    setEnviando(true); setAviso(null);
+    try {
+      const anexo = await subirAnexo(canalAnexos, file);
+      await aoEnviar('', [], [anexo]);
+    } catch (e) { setAviso(`O áudio não foi enviado: ${e instanceof Error ? e.message : String(e)}`); }
+    setEnviando(false);
+  }
+  useEffect(() => { if (grav.limite) enviarAudio(); /* eslint-disable-next-line */ }, [grav.limite]);
+
   async function enviar() {
     const limpo = texto.trim();
     if ((!limpo && !prontos.length) || enviando || subindo) return;
@@ -111,7 +124,7 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
           ))}
         </div>
       )}
-      {(arquivos.length > 0 || aviso) && (
+      {(arquivos.length > 0 || aviso || (enviando && grav.estado === 'parado' && !texto)) && (
         <div className="bandeja">
           {arquivos.map((a) => (
             <div key={a.id} className={`bandeja-item${a.erro ? ' erro' : ''}`} title={a.erro ?? a.file.name}>
@@ -121,8 +134,18 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
             </div>
           ))}
           {aviso && <div className="bandeja-aviso">{aviso}</div>}
+          {!aviso && !arquivos.length && enviando && <div className="bandeja-aviso suave">Enviando o áudio…</div>}
         </div>
       )}
+      {grav.estado !== 'parado' ? (
+        <div className="compositor-linha gravando">
+          <button className="btn-icone" aria-label="Descartar o áudio" title="Descartar" onClick={grav.cancelar}><Icone nome="apagar" /></button>
+          <span className="grav-ponto" aria-hidden="true" />
+          <span className="grav-tempo" aria-live="off">{grav.estado === 'pedindo' ? 'Liberando o microfone…' : relogio(grav.segundos)}</span>
+          <span className="espaco suave pequeno">{grav.estado === 'gravando' ? 'Gravando' : ''}</span>
+          <button className="btn-enviar" onClick={enviarAudio} disabled={grav.estado !== 'gravando' || enviando} aria-label="Enviar áudio"><Icone nome="enviar" /></button>
+        </div>
+      ) : (
       <div className="compositor-linha">
         {canalAnexos && (
           <>
@@ -133,8 +156,78 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
         <textarea ref={ref} rows={1} value={texto} placeholder={placeholder} aria-label={placeholder}
           onChange={(e) => aoDigitar(e.target.value, e.target.selectionStart)} onKeyDown={tecla}
           onPaste={(e) => { const f = Array.from(e.clipboardData.files); if (f.length && canalAnexos) { e.preventDefault(); anexar(f); } }} />
+        {canalAnexos && !texto.trim() && !arquivos.length ? (
+          <button className="btn-enviar microfone" onClick={async () => { setAviso(null); const e = await grav.comecar(); if (e) setAviso(e); }}
+            disabled={enviando} aria-label="Gravar áudio" title="Gravar áudio"><Icone nome="microfone" /></button>
+        ) : (
         <button className="btn-enviar" onClick={enviar} disabled={(!texto.trim() && !prontos.length) || enviando || subindo} aria-label="Enviar" title={subindo ? 'Esperando os anexos subirem' : undefined}><Icone nome="enviar" /></button>
+        )}
       </div>
+      )}
     </div>
   );
+}
+
+const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const MAX_AUDIO_S = 30 * 60;
+
+/** Gravador de áudio do navegador (MediaRecorder). Opus em WebM onde há (Chrome, Edge, Firefox),
+ *  senão MP4/AAC (Safari). Para sozinho e envia aos 30 minutos. */
+function useGravador() {
+  const [estado, setEstado] = useState<'parado' | 'pedindo' | 'gravando'>('parado');
+  const [segundos, setSegundos] = useState(0);
+  const [limite, setLimite] = useState(0);
+  const rec = useRef<MediaRecorder | null>(null);
+  const partes = useRef<Blob[]>([]);
+  const inicio = useRef(0);
+
+  useEffect(() => {
+    if (estado !== 'gravando') return;
+    const iv = window.setInterval(() => {
+      const s = (Date.now() - inicio.current) / 1000;
+      setSegundos(s);
+      if (s >= MAX_AUDIO_S) setLimite((n) => n + 1);
+    }, 250);
+    return () => window.clearInterval(iv);
+  }, [estado]);
+  useEffect(() => () => { rec.current?.stream.getTracks().forEach((t) => t.stop()); }, []);
+
+  async function comecar(): Promise<string | null> {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return 'Este navegador não grava áudio.';
+    setEstado('pedindo');
+    let stream: MediaStream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch { setEstado('parado'); return 'Sem acesso ao microfone. Libere em Microfone, no cadeado ao lado do endereço do site.'; }
+    const tipo = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t));
+    const r = new MediaRecorder(stream, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : undefined);
+    partes.current = [];
+    r.ondataavailable = (e) => { if (e.data.size) partes.current.push(e.data); };
+    r.start(1000);
+    rec.current = r; inicio.current = Date.now(); setSegundos(0); setEstado('gravando');
+    return null;
+  }
+
+  function encerrar(): Promise<Blob | null> {
+    const r = rec.current;
+    if (!r) return Promise.resolve(null);
+    return new Promise((ok) => {
+      r.onstop = () => {
+        r.stream.getTracks().forEach((t) => t.stop());
+        ok(partes.current.length ? new Blob(partes.current, { type: (r.mimeType || 'audio/webm').split(';')[0] }) : null);
+      };
+      if (r.state !== 'inactive') r.stop(); else r.onstop(new Event('stop'));
+      rec.current = null; setEstado('parado');
+    });
+  }
+
+  async function parar(): Promise<File | null> {
+    const blob = await encerrar();
+    if (!blob) return null;
+    const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
+    const d = new Date();
+    const nome = `Áudio ${d.toLocaleDateString('pt-BR').replace(/\//g, '-')} ${d.toTimeString().slice(0, 5).replace(':', 'h')}.${ext}`;
+    return new File([blob], nome, { type: blob.type });
+  }
+
+  return { estado, segundos, limite, comecar, parar, cancelar: () => { encerrar(); } };
 }
