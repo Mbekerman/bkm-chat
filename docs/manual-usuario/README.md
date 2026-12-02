@@ -46,6 +46,7 @@ O item **Pessoas** na barra da esquerda lista todos os e-mails da BKM e em quais
 - Quem entra pelo Google pela primeira vez aparece sozinho, sem nenhum sistema.
 - A chave em cada coluna liga ou desliga a pessoa naquele sistema, na hora.
 - **Adicionar pessoa** inclui alguém pelo e-mail antes do primeiro acesso.
+- **Atualizar do Google** traz do Google Workspace todos os e-mails da BKM, com nome e foto, inclusive de quem ainda não entrou. Quem é novo entra sem nenhum sistema; quem foi suspenso no Google fica inativo aqui. A foto passa a aparecer no chat no lugar das iniciais.
 - A busca acha pelo nome ou pelo e-mail, sem precisar de acento.
 
 Por enquanto as colunas BKM Terrenos e ERP só registram a habilitação: os dois sistemas ainda não consultam este cadastro.

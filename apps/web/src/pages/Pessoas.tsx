@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Avatar from '../components/Avatar';
 import Icone from '../components/Icone';
-import { mensagemErro, pessoasDb } from '../lib/supabase';
+import { mensagemErro, pessoasDb, supabase } from '../lib/supabase';
 
 interface Pessoa { id: string; email: string; nome: string | null; foto_url: string | null; ativo: boolean; administrador: boolean; ultimo_acesso: string | null; origem: string }
 interface Sistema { codigo: string; nome: string }
@@ -19,6 +19,8 @@ export default function Pessoas() {
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [incluindo, setIncluindo] = useState(false);
+  const [lendo, setLendo] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
     const db = pessoasDb();
@@ -45,6 +47,23 @@ export default function Pessoas() {
     if (error) { setErro(mensagemErro(error)); carregar(); }
   }
 
+  // Lê nome e foto de todos os e-mails da BKM no Google Workspace (serviço chat-diretorio).
+  async function atualizarDoGoogle() {
+    setLendo(true); setErro(null); setAviso(null);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const r = await fetch('/diretorio/sincronizar', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}` } });
+      const j = await r.json().catch(() => ({ erro: 'O serviço da lista do Google ainda não está ligado.' }));
+      if (!r.ok) setErro(j.erro ?? 'Não deu para ler a lista do Google.');
+      else {
+        setAviso(`Lidas ${j.lidas} contas do Google: ${j.novas} pessoas novas, ${j.atualizadas} com nome ou foto atualizados`
+          + (j.desativadas ? `, ${j.desativadas} desativadas (suspensas no Google)` : '') + '.');
+        carregar();
+      }
+    } catch { setErro('Não deu para falar com o serviço da lista do Google.'); }
+    setLendo(false);
+  }
+
   const filtradas = useMemo(() => {
     const b = SEM_ACENTO(busca.trim());
     return b ? pessoas.filter((p) => SEM_ACENTO(`${p.nome ?? ''} ${p.email}`).includes(b)) : pessoas;
@@ -54,11 +73,14 @@ export default function Pessoas() {
     <div className="pagina-conteudo">
       <div className="titulo-linha">
         <h1>Pessoas</h1>
+        <span className="espaco" />
+        <button className="btn" onClick={atualizarDoGoogle} disabled={lendo}><Icone nome="atualizar" tam={18} /> {lendo ? 'Lendo o Google…' : 'Atualizar do Google'}</button>
         <button className="btn" onClick={() => setIncluindo((v) => !v)}><Icone nome="mais" tam={18} /> Adicionar pessoa</button>
       </div>
       <p className="suave">Todos os e-mails da BKM e em quais sistemas cada pessoa está habilitada. Quem entra pelo Google aparece aqui sozinho, sem nenhum sistema.</p>
       {incluindo && <Incluir aoIncluir={() => { setIncluindo(false); carregar(); }} />}
       {erro && <p className="erro">{erro}</p>}
+      {aviso && <p className="aviso-ok">{aviso}</p>}
       <label className="busca busca-pagina">
         <Icone nome="busca" tam={20} />
         <input placeholder="Pesquisar pelo nome ou e-mail" value={busca} onChange={(e) => setBusca(e.target.value)} />

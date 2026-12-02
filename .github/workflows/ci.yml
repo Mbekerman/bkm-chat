@@ -27,6 +27,9 @@ jobs:
       - name: Site
         working-directory: apps/web
         run: npm ci --no-audit --no-fund && npm run build
+      - name: Serviço da lista do Google
+        working-directory: services/diretorio
+        run: npm test
       - name: Banco
         run: |
           sudo apt-get install -y -qq postgresql-16 >/dev/null

@@ -7,3 +7,4 @@
 | 2/dez/2026 | #3 | Ao apagar uma mensagem, a pergunta "Tem certeza que deseja excluir essa mensagem?" aparece numa janela do chat, com Cancelar e Excluir. |
 | 2/dez/2026 | #4 | A barra das conversas mostra todas as pessoas do chat, como a agenda do WhatsApp: quem ainda não tem conversa com você aparece embaixo, em "Pessoas", e um clique abre a conversa. |
 | 2/dez/2026 | #5 | Clicar de novo no canal aberto recolhe os subcanais na barra; outro clique os mostra de novo. |
+| 2/dez/2026 | #6 | Página Pessoas: **Atualizar do Google** traz nome e foto de todos os e-mails da BKM; a foto do Google aparece no chat no lugar das iniciais, inclusive de quem ainda não entrou. |
