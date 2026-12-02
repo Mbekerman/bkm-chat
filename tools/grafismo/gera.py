@@ -24,27 +24,40 @@ I['janela'] = '<rect x="6" y="6" width="28" height="28" rx="1"/><path d="M20 6v2
 I['porta'] = '<rect x="10" y="4" width="20" height="34" rx="1"/><circle cx="25" cy="22" r="1.5"/><path d="M6 38h28"/>'
 I['carrinho'] = '<path d="M4 14h22l-4 12H10z"/><circle cx="12" cy="31" r="4"/><path d="M26 14l10-4M22 26l12-2"/>'
 I['parafuso'] = '<path d="M14 6h12v6H14zM17 12v22l3 4 3-4V12M17 17l6 3M17 22l6 3M17 27l6 3"/>'
-filler = ['<circle cx="20" cy="20" r="3"/>','<path d="M16 20h8M20 16v8"/>','<path d="M14 24l6-8 6 8"/>','<circle cx="20" cy="20" r="1.5"/>']
-W = 640
+filler = ['<circle cx="20" cy="20" r="3"/>','<path d="M16 20h8M20 16v8"/>','<circle cx="20" cy="20" r="1.5"/>',
+  '<path d="M4 22c4-6 6-6 8 0s4 6 8 0 4-6 8 0 4 6 8 0"/>',
+  '<path d="M20 20m-2 0a2 2 0 1 1 4 0a4 4 0 1 1-8 0a6 6 0 1 1 12 0"/>',
+  '<path d="M20 8l3 8 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/>',
+  '<path d="M10 28h20a6 6 0 0 0 0-12 8 8 0 0 0-15-2 6 6 0 0 0-5 14z"/>',
+  '<path d="M20 10v6M20 24v6M10 20h6M24 20h6"/>',
+  '<circle cx="12" cy="20" r="1.5"/><circle cx="20" cy="20" r="1.5"/><circle cx="28" cy="20" r="1.5"/>',
+  '<path d="M8 26c6-10 18-10 24 0"/>']
+I['sol'] = '<circle cx="20" cy="20" r="7"/><path d="M20 4v5M20 31v5M4 20h5M31 20h5M9 9l3 3M28 28l3 3M9 31l3-3M28 12l3-3"/>'
+I['arvore'] = '<path d="M20 38V22"/><path d="M20 24c-10 0-12-8-6-12 0-8 12-8 12 0 6 4 4 12-6 12z"/><path d="M14 38h12"/>'
+I['andaime'] = '<path d="M6 38V4M34 38V4M6 12h28M6 24h28M6 36h28M6 12l28 12M34 24L6 36"/>'
+I['gancho'] = '<path d="M20 2v14"/><rect x="15" y="16" width="10" height="6" rx="1"/><path d="M20 22v4c0 6 8 6 8 0"/>'
+I['rolo_pintura'] = '<rect x="6" y="6" width="24" height="9" rx="3"/><path d="M30 10h4v10H19v6"/><rect x="16" y="26" width="6" height="12" rx="2"/>'
+I['predio_alto'] = '<path d="M14 38V8l6-6 6 6v30"/>' + ''.join(f'<path d="M17 {y}h6"/>' for y in (12,17,22,27,32)) + '<path d="M8 38h24"/>'
+W = 600
 random.seed(7)
 nomes = list(I)
 pts = []
 # grade com jitter, sem sobrepor
-cel = 64
+cel = 48
 for gy in range(W // cel):
     for gx in range(W // cel):
-        x = gx * cel + cel/2 + random.uniform(-14, 14) + (cel/2 if gy % 2 else 0)
-        y = gy * cel + cel/2 + random.uniform(-10, 10)
+        x = gx * cel + cel/2 + random.uniform(-9, 9) + (cel/2 if gy % 2 else 0)
+        y = gy * cel + cel/2 + random.uniform(-7, 7)
         pts.append((x % W, y))
 random.shuffle(nomes)
 out = []
 k = 0
 for (x, y) in pts:
-    if random.random() < .22:
-        body = random.choice(filler); s = random.uniform(.5, .8)
+    if random.random() < .34:
+        body = random.choice(filler); s = random.uniform(.45, .8)
     else:
-        body = I[nomes[k % len(nomes)]]; k += 1; s = random.uniform(1.0, 1.35)
-    r = random.uniform(-22, 22)
+        body = I[nomes[k % len(nomes)]]; k += 1; s = random.uniform(.8, 1.15)
+    r = random.uniform(-30, 30)
     for dx in (-W, 0, W):
         for dy in (-W, 0, W):
             X, Y = x + dx, y + dy
@@ -52,7 +65,8 @@ for (x, y) in pts:
                 out.append(f'<g transform="translate({X:.1f} {Y:.1f}) rotate({r:.0f}) scale({s:.2f}) translate(-20 -20)">{body}</g>')
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{W}" viewBox="0 0 {W} {W}">
 <!-- Desenhos de construção em linha fina, tom sobre tom, para o fundo das conversas (como o fundo do WhatsApp). -->
-<g fill="none" stroke="#e0e6ee" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round">
+<filter id="mao" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter>
+<g fill="none" stroke="#dde3ec" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" filter="url(#mao)">
 {chr(10).join(out)}
 </g></svg>'''
 open(__import__('pathlib').Path(__file__).resolve().parents[2] / 'apps/web/public/grafismo.svg', 'w').write(svg)

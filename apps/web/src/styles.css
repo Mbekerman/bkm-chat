@@ -230,4 +230,4 @@ button, input { font: inherit; color: inherit; }
 .chips-filtro .chip-filtro { padding: 0 10px; font-size: 13px; }
 .opcao-mencao > span:nth-of-type(1) { white-space: nowrap; }
 /* Fundo das conversas: desenhos de construção em linha fina, tom sobre tom, como o fundo do WhatsApp (tools/grafismo/gera.py). */
-.mensagens { background: var(--m-sc-low) url('/grafismo.svg') repeat; background-size: 640px; }
+.mensagens { background: var(--m-sc-low) url('/grafismo.svg') repeat; background-size: 600px; }
