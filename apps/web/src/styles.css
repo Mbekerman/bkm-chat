@@ -56,7 +56,7 @@ button, input { font: inherit; color: inherit; }
 .pagina { min-width: 0; overflow: auto; padding: 8px 8px 8px 0; }
 
 /* conversas: lista à esquerda, conversa aberta à direita (como o WhatsApp) */
-.conversas { display: grid; grid-template-columns: minmax(300px, 360px) 1fr; gap: 8px; height: 100%; }
+.conversas { display: grid; gap: 8px; height: 100%; }
 .lista-conversas, .conversa-aberta { background: var(--m-card); border-radius: 16px; min-height: 0; }
 .lista-conversas { display: flex; flex-direction: column; padding: 8px 0; }
 .lista-cab { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 12px 0 24px; }
@@ -129,7 +129,6 @@ button, input { font: inherit; color: inherit; }
 .avatar-conversa.grupo { background: #e8def8; color: #21005d; }
 
 .area-conversa { display: grid; grid-template-columns: 1fr; gap: 8px; min-height: 0; min-width: 0; }
-.area-conversa.com-fio { grid-template-columns: 1fr minmax(320px, 400px); }
 .conversa-aberta, .painel-fio { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--m-card); border-radius: 16px; overflow: hidden; }
 .conversa-cab { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--m-sc-high); }
 .conversa-titulo { flex: 1; min-width: 0; display: grid; text-align: left; border: 0; background: none; padding: 0; cursor: pointer; }
@@ -251,7 +250,6 @@ mark { background: #ffe082; color: inherit; border-radius: 3px; padding: 0 1px; 
 .balao-estrela { display: inline-flex; vertical-align: -2px; margin-right: 4px; color: var(--m-on-var); }
 
 /* Gaveta da pesquisa com filtros, à direita */
-.conversas.com-gaveta { grid-template-columns: minmax(300px, 360px) 1fr minmax(340px, 400px); }
 .gaveta-busca { background: var(--m-card); border-radius: 16px; min-height: 0; display: flex; flex-direction: column; }
 .gaveta-cab { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 8px 8px 8px 24px; font-size: 18px; }
 .gaveta-cab strong { font-weight: 400; }
@@ -385,3 +383,20 @@ div.pc-descricao { white-space: pre-wrap; overflow-wrap: anywhere; }
 .grav-tempo { font-variant-numeric: tabular-nums; font-size: 16px; min-width: 48px; }
 @keyframes grav-pisca { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .grav-ponto { animation: none; } }
+
+/* larguras arrastáveis: barra das conversas, thread e gaveta da direita (lib/larguras.ts) */
+.conversas { grid-template-columns: var(--l-lista, 340px) minmax(0, 1fr); }
+.conversas.com-gaveta { grid-template-columns: var(--l-lista, 340px) minmax(0, 1fr) var(--l-gaveta, 380px); }
+.area-conversa.com-fio { grid-template-columns: minmax(0, 1fr) var(--l-fio, 380px); }
+.lista-conversas, .painel-fio, .gaveta-busca { position: relative; }
+.alca { position: absolute; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
+.alca-dir { right: -8px; }
+.alca-esq { left: -8px; }
+.alca::after { content: ''; position: absolute; top: 50%; left: 2px; width: 4px; height: 40px; margin-top: -20px; border-radius: 2px; background: transparent; transition: background .15s; }
+.alca:hover::after, .alca:focus-visible::after, body.redimensionando .alca::after { background: var(--m-outline, #747775); }
+.alca:focus-visible { outline: none; }
+body.redimensionando, body.redimensionando * { cursor: col-resize !important; user-select: none !important; }
+@media (max-width: 860px) {
+  .conversas, .conversas.com-gaveta, .area-conversa.com-fio { grid-template-columns: 1fr; }
+  .alca { display: none; }
+}

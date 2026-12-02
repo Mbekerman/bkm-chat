@@ -17,7 +17,8 @@ const data = (s: string) => new Date(s).toLocaleDateString('pt-BR', { day: 'nume
 
 /** Página da conversa, como os "Dados do grupo" do WhatsApp: foto, nome e descrição (editados no
  *  lugar por quem pode), mídias, links e arquivos, favoritas, permissões (admin), pessoas e sair. */
-export default function PaginaConversa({ c, todas, aoFechar, aoMudar, aoGaveta }: {
+export default function PaginaConversa({ c, todas, aoFechar, aoMudar, aoGaveta, alca }: {
+  alca?: React.ReactNode;
   c: Conversa; todas: Conversa[]; aoFechar: () => void; aoMudar: () => void; aoGaveta: (p: PedidoGaveta) => void;
 }) {
   const { eu } = useSessao();
@@ -78,6 +79,7 @@ export default function PaginaConversa({ c, todas, aoFechar, aoMudar, aoGaveta }
 
   return (
     <aside className="gaveta-busca pagina-conversa" aria-label={titulo}>
+      {alca}
       <div className="gaveta-cab"><strong>{titulo}</strong>
         <button className="btn-icone" aria-label="Fechar" onClick={aoFechar}><Icone nome="fechar" /></button></div>
       <div className="gaveta-rolagem">
