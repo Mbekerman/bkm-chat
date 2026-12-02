@@ -25,3 +25,4 @@
 | 2/dez/2026 | #19 | Enviar localização mostra a posição na hora e vai refinando enquanto chega uma mais precisa ("Refinando a posição…"); antes esperava uns 10 segundos. |
 | 2/dez/2026 | #20 | Se o Google recusar a imagem do mapa da localização, o cartão mostra o mapa do OpenStreetMap em vez de quebrar. |
 | 2/dez/2026 | #21 | Encaminhar uma ou mais mensagens para pessoas, grupos e canais, com o aviso "Encaminhada" quando quem escreveu primeiro foi outra pessoa. Fundo das conversas mais cheio, com desenhos de tamanhos variados, como no WhatsApp. |
+| 2/dez/2026 | #22 | Modo escuro: Claro, Escuro ou Automático, nos três pontinhos. |
