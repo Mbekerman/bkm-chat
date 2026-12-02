@@ -5,9 +5,10 @@ import Icone from './Icone';
 import Compositor from './Compositor';
 import { Confirmar, Membros, NovoSubcanal, Renomear } from './Janelas';
 import { BuscaLocal, Trecho } from './Busca';
+import Anexos from './Anexos';
 import type { PedidoGaveta } from './GavetaBusca';
 import { AvatarConversa, quando } from '../pages/Conversas';
-import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Achado, type Conversa, type Membro, type Mensagem } from '../lib/chat';
+import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Achado, type AnexoNovo, type Conversa, type Membro, type Mensagem } from '../lib/chat';
 import { mensagemErro } from '../lib/supabase';
 import { useSessao } from '../lib/sessao';
 
@@ -190,11 +191,11 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
     return () => document.removeEventListener('visibilitychange', marcar);
   }, [ultima, canal.id, fio]);
 
-  async function enviar(texto: string, mencoes: string[]) {
+  async function enviar(texto: string, mencoes: string[], anexos: AnexoNovo[] = []) {
     setFalha(null);
     const { error } = editando
       ? await chatDb().rpc('editar', { p_mensagem: editando.id, p_texto: texto, p_mencoes: mencoes })
-      : await chatDb().rpc('enviar', { p_canal: canal.id, p_texto: texto, p_mencoes: mencoes, p_resposta_a: respondendo?.id ?? null, p_fio: fio });
+      : await chatDb().rpc('enviar', { p_canal: canal.id, p_texto: texto, p_mencoes: mencoes, p_resposta_a: respondendo?.id ?? null, p_fio: fio, p_anexos: anexos });
     if (error) { setFalha(mensagemErro(error)); return false; }
     noFim.current = true;
     setRespondendo(null); setEditando(null);
@@ -202,6 +203,9 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
   }
 
   const [aApagar, setAApagar] = useState<Mensagem | null>(null);
+  const [soltos, setSoltos] = useState<{ files: File[]; n: number } | null>(null);
+  const [arrastando, setArrastando] = useState(false);
+  const podeAnexar = !arquivado && !editando;
   async function apagar(m: Mensagem) {
     const { error } = await chatDb().rpc('apagar', { p_mensagem: m.id });
     if (error) setFalha(mensagemErro(error));
@@ -237,7 +241,10 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
 
   return (
     <>
-      <div className="mensagens" ref={rolagem} onScroll={(e) => { const r = e.currentTarget; noFim.current = r.scrollHeight - r.scrollTop - r.clientHeight < 80; }}>
+      <div className={`mensagens${arrastando ? ' arrastando' : ''}`} ref={rolagem}
+        onDragOver={(e) => { if (podeAnexar && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setArrastando(true); } }}
+        onDragLeave={(e) => { if (e.currentTarget === e.target) setArrastando(false); }}
+        onDrop={(e) => { setArrastando(false); if (!podeAnexar) return; e.preventDefault(); const f = Array.from(e.dataTransfer.files); if (f.length) setSoltos((x) => ({ files: f, n: (x?.n ?? 0) + 1 })); }} onScroll={(e) => { const r = e.currentTarget; noFim.current = r.scrollHeight - r.scrollTop - r.clientHeight < 80; }}>
         {temMais && <button className="btn texto antigas" onClick={() => { noFim.current = false; maisAntigas(); }}>Mensagens anteriores</button>}
         {carregando && <div className="suave centro">Carregando…</div>}
         {erro && <div className="erro centro">{erro}</div>}
@@ -271,6 +278,7 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
         </div>
       ) : (
         <Compositor membros={membros} euId={eu?.id ?? ''} aoEnviar={enviar} foco={foco}
+          canalAnexos={editando ? undefined : canal.id} soltos={soltos}
           inicial={editando?.texto ?? ''} mencoesIniciais={editando?.mencoes ?? []}
           placeholder={fio ? 'Responder na thread' : editando ? 'Editar mensagem' : 'Mensagem'}
           aoCancelar={editando || respondendo ? () => { setEditando(null); setRespondendo(null); } : undefined}
@@ -337,7 +345,8 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
               <span>{citada.apagado_em ? 'Mensagem apagada' : citada.texto}</span>
             </button>
           )}
-          <div className="balao-texto">
+          {!apagada && m.anexos?.length > 0 && <Anexos anexos={m.anexos} />}
+          <div className={`balao-texto${!apagada && !m.texto ? ' so-hora' : ''}`}>
             {apagada ? <em>Mensagem apagada</em> : <Texto texto={m.texto ?? ''} mencoes={m.mencoes} membros={membros} realce={realce} />}
             <span className="balao-hora">{m.favorita && <span className="balao-estrela" title="Favorita"><Icone nome="estrela" tam={14} /></span>}{m.editado_em && !apagada ? 'editada · ' : ''}{hora}</span>
           </div>
