@@ -15,3 +15,7 @@
 ## Câmera e localização (#16)
 
 Câmera e posição só com a licença do navegador, pedida na hora do uso; nada é capturado sem o clique. A foto vira anexo comum (mesmas regras do `chat-anexos`). A posição fica na mensagem e segue a RLS dela (só quem está na conversa lê; apagada, some da vista). O mapa do cartão carrega imagens de `tile.openstreetmap.org`, que recebe o endereço de origem do site e as coordenadas aproximadas (pelo número da imagem) de quem abre a conversa; não há chave.
+
+### Mapa do Google (#18)
+
+Com `GOOGLE_MAPS_KEY` no serviço, o cartão da localização pede a imagem ao Maps Static pelo navegador: a chave vai na página (como no BKM Terrenos) e a proteção é a restrição por site (`*.run.app`, localhost) e por API no Google Cloud; o Google recebe as coordenadas da mensagem. A chave nunca entra no repositório.

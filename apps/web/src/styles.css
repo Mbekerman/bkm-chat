@@ -426,3 +426,4 @@ body.redimensionando, body.redimensionando * { cursor: col-resize !important; us
 .cartao-local-rodape strong { font-weight: 500; font-size: 14px; }
 .link-mapa { color: var(--m-primary); font-weight: 500; white-space: nowrap; }
 .cartao-local:hover .link-mapa { text-decoration: underline; }
+.mapa-local img.mapa-google { position: static; width: 100%; height: 100%; object-fit: cover; }

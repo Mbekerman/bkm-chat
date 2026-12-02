@@ -42,7 +42,7 @@ Para sair, clique na sua foto no canto de baixo à esquerda e em **Sair**.
 
 - O **clipe** abre três opções: **Documento ou foto** (escolher arquivos), **Câmera** e **Localização**.
 - **Câmera:** abre a câmera do aparelho numa janela (na primeira vez o navegador pede licença). O botão redondo tira a foto; **Tirar outra** ou **Usar foto**, que a põe acima da caixa, como um anexo, para escrever um texto antes de enviar. Com mais de uma câmera, o botão ao lado troca.
-- **Localização:** pega a posição do aparelho (na primeira vez o navegador pede licença) e mostra no mapa com a precisão; **Enviar localização** manda o cartão com o mapa, que abre no Google Maps. No celular a posição vem do GPS; no computador, do Wi-Fi, e pode errar algumas dezenas de metros. **Atualizar** busca de novo. Na barra lateral a conversa mostra "Localização".
+- **Localização:** pega a posição do aparelho (na primeira vez o navegador pede licença) e mostra no mapa com a precisão; **Enviar localização** manda o cartão com o mapa do Google, que abre no Google Maps. No celular a posição vem do GPS; no computador, do Wi-Fi, e pode errar algumas dezenas de metros. **Atualizar** busca de novo. Na barra lateral a conversa mostra "Localização".
 
 ### Áudio
 
