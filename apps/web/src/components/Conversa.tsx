@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import Avatar from './Avatar';
 import Icone from './Icone';
 import Compositor from './Compositor';
-import { Membros, NovoSubcanal, Renomear } from './Janelas';
+import { Confirmar, Membros, NovoSubcanal, Renomear } from './Janelas';
 import { AvatarConversa, quando } from '../pages/Conversas';
 import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Conversa, type Membro, type Mensagem } from '../lib/chat';
 import { mensagemErro } from '../lib/supabase';
@@ -152,8 +152,8 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
     return true;
   }
 
+  const [aApagar, setAApagar] = useState<Mensagem | null>(null);
   async function apagar(m: Mensagem) {
-    if (!window.confirm('Apagar esta mensagem? Ela fica como "Mensagem apagada" para todos.')) return;
     const { error } = await chatDb().rpc('apagar', { p_mensagem: m.id });
     if (error) setFalha(mensagemErro(error));
   }
@@ -186,11 +186,13 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
                 emFio={!!fio} somenteLeitura={arquivado}
                 aoResponder={() => { setEditando(null); setRespondendo(m); setFoco((f) => f + 1); }}
                 aoFio={() => aoAbrirFio(m.id)} aoEditar={() => { setRespondendo(null); setEditando(m); setFoco((f) => f + 1); }}
-                aoApagar={() => apagar(m)} aoIrPara={irPara} />
+                aoApagar={() => setAApagar(m)} aoIrPara={irPara} />
             </Fragment>
           );
         })}
       </div>
+      {aApagar && <Confirmar texto="Tem certeza que deseja excluir essa mensagem?" botao="Excluir"
+        aoConfirmar={() => apagar(aApagar)} aoFechar={() => setAApagar(null)} />}
       {falha && <div className="faixa-erro">{falha}<button className="btn-icone" onClick={() => setFalha(null)} aria-label="Fechar"><Icone nome="fechar" tam={18} /></button></div>}
       {arquivado ? (
         <div className="faixa-arquivado">

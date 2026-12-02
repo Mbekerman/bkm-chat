@@ -216,3 +216,24 @@ export function Membros({ c, raiz, membros, aoFechar, aoMudar }: { c: Conversa; 
     </Janela>
   );
 }
+
+/** Pergunta de confirmação no visual do chat (no lugar do confirm do navegador, que mostra o endereço do site). */
+export function Confirmar({ texto, botao, aoConfirmar, aoFechar }: { texto: string; botao: string; aoConfirmar: () => void; aoFechar: () => void }) {
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') aoFechar(); };
+    document.addEventListener('keydown', tecla);
+    return () => document.removeEventListener('keydown', tecla);
+  }, [aoFechar]);
+  return (
+    <div className="scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) aoFechar(); }}>
+      <div className="janela confirmar" role="alertdialog" aria-modal="true" aria-label={texto} style={{ width: 'min(400px, calc(100vw - 32px))' }}>
+        <p className="confirmar-texto">{texto}</p>
+        <div className="janela-rodape">
+          <span className="espaco" />
+          <button className="btn texto" onClick={aoFechar}>Cancelar</button>
+          <button className="btn primario" autoFocus onClick={() => { aoFechar(); aoConfirmar(); }}>{botao}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
