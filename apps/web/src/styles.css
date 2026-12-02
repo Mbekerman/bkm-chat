@@ -229,3 +229,5 @@ button, input { font: inherit; color: inherit; }
 .chips-filtro { gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
 .chips-filtro .chip-filtro { padding: 0 10px; font-size: 13px; }
 .opcao-mencao > span:nth-of-type(1) { white-space: nowrap; }
+/* Fundo das conversas com o grafismo da marca (símbolo casa, D e seta em linha, como no Design System), bem leve. */
+.mensagens { background: var(--m-sc-low) url('/grafismo.svg') repeat; background-size: 340px; }
