@@ -370,3 +370,18 @@ div.pc-descricao { white-space: pre-wrap; overflow-wrap: anywhere; }
 .segmentado button + button { border-left: 1px solid var(--m-outline); }
 .segmentado button.ativo { background: var(--m-sc); color: var(--m-on-sc); }
 .pc-segmentado { margin: 0 24px 8px; }
+
+/* Mensagem de áudio */
+.anexo-audio { display: flex; align-items: center; gap: 8px; min-width: 280px; max-width: 360px; padding: 6px 8px; border-radius: 12px; background: var(--m-sc-low); }
+.audio-tocar { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--m-primary); color: var(--m-on-primary); display: grid; place-items: center; cursor: pointer; flex: none; }
+.audio-tocar:disabled { opacity: .5; cursor: default; }
+.audio-meio { flex: 1; display: grid; gap: 0; min-width: 0; }
+.audio-meio input[type=range] { width: 100%; accent-color: var(--m-primary); margin: 0; }
+.audio-vel { border: 0; border-radius: 12px; height: 24px; min-width: 40px; padding: 0 8px; background: var(--m-sc-high); color: var(--m-on-var); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.pc-item .anexo-audio { max-width: none; }
+.btn-enviar.microfone { background: var(--m-primary); color: var(--m-on-primary); }
+.compositor-linha.gravando { align-items: center; }
+.grav-ponto { width: 10px; height: 10px; border-radius: 50%; background: #d93025; animation: grav-pisca 1s ease-in-out infinite; flex: none; }
+.grav-tempo { font-variant-numeric: tabular-nums; font-size: 16px; min-width: 48px; }
+@keyframes grav-pisca { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .grav-ponto { animation: none; } }

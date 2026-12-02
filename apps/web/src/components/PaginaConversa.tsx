@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Avatar from './Avatar';
 import Icone from './Icone';
-import { CartaoArquivo, Visualizador, useUrl } from './Anexos';
+import { Audio, CartaoArquivo, Visualizador, useUrl } from './Anexos';
 import { Confirmar, Janela, SeletorPessoas } from './Janelas';
 import type { PedidoGaveta } from './GavetaBusca';
 import { AvatarConversa } from '../pages/Conversas';
@@ -279,7 +279,7 @@ function Conteudo({ canal, tipo, sub, aoIr }: { canal: string; tipo: TipoConteud
       {itens.map((i) => (
         <div key={`${i.mensagem_id}-${i.anexo?.id ?? i.link}`} className="pc-item">
           {tipo === 'arquivos'
-            ? <CartaoArquivo a={i.anexo!} />
+            ? (i.anexo!.tipo.startsWith('audio/') ? <Audio a={i.anexo!} /> : <CartaoArquivo a={i.anexo!} />)
             : <a className="pc-link" href={i.link!} target="_blank" rel="noreferrer noopener"><Icone nome="link" tam={20} /><span>{i.link}</span></a>}
           <button className="pc-meta suave pequeno" title="Ver na conversa" onClick={() => aoIr(i)}>{meta(i)}</button>
         </div>

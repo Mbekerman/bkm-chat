@@ -16,3 +16,4 @@
 | 2/dez/2026 | #10 | Anexos: o clipe, arrastar e soltar ou colar (Ctrl+V de um print) mandam fotos e arquivos de até 25 MB, até 10 por mensagem, com ou sem texto. A foto aparece na conversa e abre grande; o arquivo vem num cartão com Baixar. |
 | 2/dez/2026 | #11 | Dados do grupo e do canal, como no WhatsApp: foto, nome e descrição editados no lugar, mídias, links e arquivos, favoritas, permissões do grupo (só administradores editam, adicionam ou enviam), administradores também no grupo e **Novo grupo** no +. |
 | 2/dez/2026 | #12 | Avisos de mensagem nova: som, aviso na tela do computador, número de não lidas no título da aba e na barra; Som e Aviso na tela no menu da sua foto; Todas, Só menções ou Nenhum em cada conversa. |
+| 2/dez/2026 | #13 | Mensagem de áudio: o microfone (com a caixa vazia) grava, com Descartar e Enviar; o áudio toca na conversa com velocidade 1x, 1,5x e 2x e Baixar. |
