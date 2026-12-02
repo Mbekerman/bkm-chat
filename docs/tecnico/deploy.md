@@ -7,7 +7,7 @@ O site é uma imagem Docker (`Dockerfile`: build do Vite e Caddy). O endereço e
 | `SUPABASE_URL` | `https://zwxvmotxnjvnoigroqds.supabase.co` | a definir |
 | `SUPABASE_KEY` | chave publicável (`sb_publishable_…`) do `bkm_dev` | a definir |
 | `AMBIENTE` | `dev` (mostra o selo "Dev") | vazio |
-| `GOOGLE_MAPS_KEY` | a chave "BKM Terrenos Maps" do projeto bkm-terrenos (a mesma do `terrenos-web`; restrita a `*.run.app` e localhost, com a Maps Static API) | a mesma |
+| `GOOGLE_MAPS_KEY` | a chave "BKM Terrenos Maps" do projeto bkm-terrenos (a mesma do `terrenos-web`, com a Maps Static API); o endereço do serviço precisa estar na lista de sites da chave | a mesma, com o endereço da produção na lista |
 
 ## Serviços no Cloud Run (a criar pelo Moises)
 

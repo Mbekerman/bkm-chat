@@ -18,4 +18,4 @@ Câmera e posição só com a licença do navegador, pedida na hora do uso; nada
 
 ### Mapa do Google (#18)
 
-Com `GOOGLE_MAPS_KEY` no serviço, o cartão da localização pede a imagem ao Maps Static pelo navegador: a chave vai na página (como no BKM Terrenos) e a proteção é a restrição por site (`*.run.app`, localhost) e por API no Google Cloud; o Google recebe as coordenadas da mensagem. A chave nunca entra no repositório.
+Com `GOOGLE_MAPS_KEY` no serviço, o cartão da localização pede a imagem ao Maps Static pelo navegador: a chave vai na página (como no BKM Terrenos) e a proteção é a restrição por site (lista de endereços, um a um; o do chat precisa ser incluído) e por API no Google Cloud; o Google recebe as coordenadas da mensagem. A chave nunca entra no repositório.
