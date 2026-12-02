@@ -1,0 +1,34 @@
+name: CI
+# Roda no PR para develop ou main: typecheck e build do site e os testes do banco.
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Site
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Banco
+        run: |
+          sudo apt-get install -y -qq postgresql-16 >/dev/null
+          sudo chown -R postgres "$GITHUB_WORKSPACE"
+          sudo -u postgres bash supabase/tests/run.sh
