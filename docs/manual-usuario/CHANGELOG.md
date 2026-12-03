@@ -26,3 +26,4 @@
 | 2/dez/2026 | #20 | Se o Google recusar a imagem do mapa da localização, o cartão mostra o mapa do OpenStreetMap em vez de quebrar. |
 | 2/dez/2026 | #21 | Encaminhar uma ou mais mensagens para pessoas, grupos e canais, com o aviso "Encaminhada" quando quem escreveu primeiro foi outra pessoa. Fundo das conversas mais cheio, com desenhos de tamanhos variados, como no WhatsApp. |
 | 2/dez/2026 | #22 | Modo escuro: Claro, Escuro ou Automático, nos três pontinhos. |
+| 3/dez/2026 | #23 | Localização com precisão pior que 1 km: aviso de posição aproximada com o que ligar no aparelho, "Enviar mesmo assim" e o cartão "Localização aproximada". |

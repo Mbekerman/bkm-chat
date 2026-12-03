@@ -3,6 +3,10 @@ export interface Local { lat: number; lng: number; precisao?: number | null }
 
 export const linkMapa = (l: Local) => `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`;
 
+/** Acima de 1 km a posição não veio do GPS nem do Wi-Fi, e sim do provedor de internet
+ *  (o Chrome devolve 50 km nesse caso): serve só para saber a cidade. */
+export const aproximada = (l: { precisao?: number | null }) => (l.precisao ?? 0) > 1000;
+
 export const precisaoLegivel = (m?: number | null) =>
   m == null ? '' : m >= 1000 ? `± ${(m / 1000).toFixed(1).replace('.', ',')} km` : `± ${Math.round(m)} m`;
 

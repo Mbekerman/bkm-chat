@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { acompanharPosicao, linkMapa, precisaoLegivel, type Local } from '../lib/local';
+import { acompanharPosicao, linkMapa, precisaoLegivel, type Local, aproximada } from '../lib/local';
 import Icone from './Icone';
 import { Janela } from './Janelas';
 import { GMAPS_KEY } from '../lib/config';
@@ -82,7 +82,7 @@ export default function CartaoLocal({ local }: { local: Local }) {
       <span className="cartao-local-rodape">
         <Icone nome="local" tam={18} />
         <span className="espaco">
-          <strong>Localização</strong>
+          <strong className={aproximada(local) ? 'local-aproximada' : undefined}>{aproximada(local) ? 'Localização aproximada' : 'Localização'}</strong>
           <span className="suave pequeno">{local.lat.toFixed(5).replace('.', ',')}; {local.lng.toFixed(5).replace('.', ',')} {precisaoLegivel(local.precisao)}</span>
         </span>
         <span className="pequeno link-mapa">Abrir no mapa</span>
@@ -119,14 +119,22 @@ export function EnviarLocal({ aoEnviar, aoFechar }: { aoEnviar: (l: Local) => Pr
               <MapaLocal local={local} largura={392} altura={220} />
               <p className="suave pequeno">
                 Localização atual {precisaoLegivel(local.precisao)}.
-                {refinando ? ' Refinando a posição…' : (local.precisao ?? 0) > 100 && ' No computador a posição vem do Wi-Fi e pode errar; no celular, vem do GPS.'}
+                {refinando ? ' Refinando a posição…' : !aproximada(local) && (local.precisao ?? 0) > 100 && ' No computador a posição vem do Wi-Fi e pode errar; no celular, vem do GPS.'}
               </p>
+              {!refinando && aproximada(local) && (
+                <div className="aviso-local" role="alert">
+                  <strong>Posição aproximada: serve só para saber a cidade.</strong> O aparelho não está usando o GPS nem o Wi-Fi.
+                  No celular, ligue a localização e a opção "Localização precisa". No computador, ligue os Serviços de localização
+                  (Windows: Configurações › Privacidade › Localização; Mac: Ajustes do Sistema › Privacidade › Serviços de Localização)
+                  e deixe o navegador usar. Depois clique em Atualizar.
+                </div>
+              )}
             </>
           )}
       </div>
       <div className="camera-acoes">
         <button className="btn texto" onClick={() => setN((x) => x + 1)} disabled={!local && !erro}>Atualizar</button>
-        <button className="btn primario" onClick={enviar} disabled={!local || enviando}>Enviar localização</button>
+        <button className="btn primario" onClick={enviar} disabled={!local || enviando}>{local && !refinando && aproximada(local) ? 'Enviar mesmo assim' : 'Enviar localização'}</button>
       </div>
     </Janela>
   );
