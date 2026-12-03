@@ -482,3 +482,7 @@ html[data-tema="escuro"] .linha-acao.perigo .avatar-acao { background: #8c1d18; 
 html[data-tema="escuro"] .campo input, html[data-tema="escuro"] .campo textarea { background: transparent; }
 html[data-tema="escuro"] .linha-msg.selecionada { background: rgba(168,199,250,.12); }
 html[data-tema="escuro"] .logo-grande, html[data-tema="escuro"] .logo { filter: brightness(0) invert(.92); }
+.local-aproximada { color: #8c5000; }
+.aviso-local { background: #ffdf99; color: #3a2a00; border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 18px; margin-top: 8px; }
+html[data-tema="escuro"] .local-aproximada { color: #ffb95c; }
+html[data-tema="escuro"] .aviso-local { background: #5c4300; color: #ffdf99; }
