@@ -175,8 +175,8 @@ export default function GavetaBusca({ pedido, conversas, pessoas, euId, lugar, q
             </div>
 
             <div className="filtro">
-              <div className="filtro-rotulo">Terreno</div>
-              <input className="campo-texto" placeholder="Código, ex.: A123" value={f.objeto_id ?? ''}
+              <div className="filtro-rotulo">Item de sistema (terreno, pedido...)</div>
+              <input className="campo-texto" placeholder="Código, ex.: A123 ou 4521" value={f.objeto_id ?? ''}
                 onChange={(e) => mudar({ objeto_id: e.target.value.trim().toUpperCase() || undefined })} />
             </div>
 

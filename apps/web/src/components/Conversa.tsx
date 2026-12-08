@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Avatar from './Avatar';
-import Icone from './Icone';
+import Icone, { iconeOuDocumento } from './Icone';
 import Compositor from './Compositor';
 import { Confirmar, NovoSubcanal } from './Janelas';
 import { BuscaLocal, Trecho } from './Busca';
 import Anexos from './Anexos';
 import type { PedidoGaveta } from './GavetaBusca';
 import { AvatarConversa, quando } from '../pages/Conversas';
-import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Achado, type AnexoNovo, type Conversa, type Membro, type Mensagem } from '../lib/chat';
+import { chatDb, nomeDe, primeiroNome, useMembros, useMensagens, type Achado, type AnexoNovo, type Citacao, type Conversa, type Membro, type Mensagem } from '../lib/chat';
 import { mensagemErro } from '../lib/supabase';
 import { useSessao } from '../lib/sessao';
 import { useLargura } from '../lib/larguras';
@@ -201,11 +201,12 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
     return () => document.removeEventListener('visibilitychange', marcar);
   }, [ultima, canal.id, fio]);
 
-  async function enviar(texto: string, mencoes: string[], anexos: AnexoNovo[] = [], local?: Local) {
+  async function enviar(texto: string, mencoes: string[], anexos: AnexoNovo[] = [], local?: Local, citacoes: Citacao[] = []) {
     setFalha(null);
+    const cits = citacoes.map((c) => ({ sistema: c.sistema, tipo: c.tipo, id: c.id }));
     const { error } = editando
-      ? await chatDb().rpc('editar', { p_mensagem: editando.id, p_texto: texto, p_mencoes: mencoes })
-      : await chatDb().rpc('enviar', { p_canal: canal.id, p_texto: texto, p_mencoes: mencoes, p_resposta_a: respondendo?.id ?? null, p_fio: fio, p_anexos: anexos, ...(local ? { p_local: local } : {}) });
+      ? await chatDb().rpc('editar', { p_mensagem: editando.id, p_texto: texto, p_mencoes: mencoes, p_citacoes: cits })
+      : await chatDb().rpc('enviar', { p_canal: canal.id, p_texto: texto, p_mencoes: mencoes, p_resposta_a: respondendo?.id ?? null, p_fio: fio, p_anexos: anexos, ...(local ? { p_local: local } : {}), p_citacoes: cits });
     if (error) { setFalha(mensagemErro(error)); return false; }
     noFim.current = true;
     setRespondendo(null); setEditando(null);
@@ -321,7 +322,7 @@ function Fluxo({ canal, membros, fio = null, arquivado, podeDesarquivar, aoDesar
       ) : (
         <Compositor membros={membros} euId={eu?.id ?? ''} aoEnviar={enviar} foco={foco}
           canalAnexos={editando ? undefined : canal.id} soltos={soltos}
-          inicial={editando?.texto ?? ''} mencoesIniciais={editando?.mencoes ?? []}
+          inicial={editando?.texto ?? ''} mencoesIniciais={editando?.mencoes ?? []} citacoesIniciais={editando?.citacoes ?? []}
           placeholder={fio ? 'Responder na thread' : editando ? 'Editar mensagem' : 'Mensagem'}
           aoCancelar={editando || respondendo ? () => { setEditando(null); setRespondendo(null); } : undefined}
           acima={(respondendo || editando) && (
@@ -397,7 +398,7 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
           {!apagada && m.anexos?.length > 0 && <Anexos anexos={m.anexos} />}
           {!apagada && m.local && <CartaoLocal local={m.local} />}
           <div className={`balao-texto${!apagada && !m.texto ? ' so-hora' : ''}`}>
-            {apagada ? <em>Mensagem apagada</em> : <Texto texto={m.texto ?? ''} mencoes={m.mencoes} membros={membros} realce={realce} />}
+            {apagada ? <em>Mensagem apagada</em> : <Texto texto={m.texto ?? ''} mencoes={m.mencoes} citacoes={m.citacoes ?? []} membros={membros} realce={realce} />}
             <span className="balao-hora">{m.favorita && <span className="balao-estrela" title="Favorita"><Icone nome="estrela" tam={14} /></span>}{m.editado_em && !apagada ? 'editada · ' : ''}{hora}</span>
           </div>
         </div>
@@ -424,13 +425,15 @@ function Balao({ m, minha, seguida, mostrarNome, citada, membros, idDom, emFio, 
   );
 }
 
-/** Texto com os @ das pessoas marcadas destacados e os links clicáveis. */
-function Texto({ texto, mencoes, membros, realce = '' }: { texto: string; mencoes: string[]; membros: Membro[]; realce?: string }) {
+/** Texto com os @ das pessoas marcadas destacados, as citações de objetos como chip (abre no sistema
+ *  dono, que confere o acesso) e os links clicáveis. */
+function Texto({ texto, mencoes, citacoes = [], membros, realce = '' }: { texto: string; mencoes: string[]; citacoes?: Citacao[]; membros: Membro[]; realce?: string }) {
   const simples = (t: string, k: number) => (realce ? <Trecho key={`r${k}`} texto={t} busca={realce} raio={1e9} /> : t);
   const nomes = mencoes.map((id) => membros.find((x) => x.id === id)).filter((x): x is Membro => !!x)
     .map((p) => `@${nomeDe(p)}`).sort((a, b) => b.length - a.length);
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const partes = [...nomes.map(esc), 'https?://[^\\s]+'];
+  const cits = [...citacoes].sort((a, b) => b.rotulo.length - a.rotulo.length);
+  const partes = [...nomes.map(esc), ...cits.map((c) => esc(c.rotulo)), 'https?://[^\\s]+'];
   const re = new RegExp(`(${partes.join('|')})`, 'g');
   const out: ReactNode[] = [];
   let ultimo = 0; let k = 0;
@@ -438,6 +441,15 @@ function Texto({ texto, mencoes, membros, realce = '' }: { texto: string; mencoe
     const i = mm.index ?? 0;
     if (i > ultimo) out.push(simples(texto.slice(ultimo, i), k++));
     const t = mm[0];
+    const c = cits.find((x) => x.rotulo === t);
+    if (c) {
+      const dentro = <><Icone nome={iconeOuDocumento(c.icone)} tam={16} /> {c.rotulo}</>;
+      const dica = [c.nome, c.ativo === false ? 'inativo no sistema' : null].filter(Boolean).join(' · ') || undefined;
+      out.push(c.url
+        ? <a key={k++} className="citacao-chip" href={c.url} target="_blank" rel="noreferrer noopener" title={dica}>{dentro}</a>
+        : <span key={k++} className="citacao-chip" title={dica}>{dentro}</span>);
+      ultimo = i + t.length; continue;
+    }
     out.push(t.startsWith('@')
       ? <span key={k++} className="mencao">{t}</span>
       : <a key={k++} href={t} target="_blank" rel="noreferrer noopener">{t}</a>);

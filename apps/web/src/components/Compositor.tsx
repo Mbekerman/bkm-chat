@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import Avatar from './Avatar';
-import Icone from './Icone';
+import Icone, { iconeOuDocumento } from './Icone';
 import Camera from './Camera';
 import { EnviarLocal } from './Local';
 import type { Local } from '../lib/local';
-import { ehImagem, filtrarPessoas, LIMITE_ANEXO, MAX_ANEXOS, nomeDe, subirAnexo, tamanhoLegivel, type AnexoNovo, type Membro } from '../lib/chat';
+import { chatDb, ehImagem, filtrarPessoas, LIMITE_ANEXO, MAX_ANEXOS, nomeDe, subirAnexo, tamanhoLegivel, type AnexoNovo, type Citacao, type Membro, type TipoCitavel } from '../lib/chat';
 
 interface Arquivo { id: string; file: File; previa: string | null; anexo?: AnexoNovo; erro?: string }
 
 /** Caixa de escrever: Enter envia, Shift+Enter quebra a linha, Esc cancela a edição ou a resposta.
- *  O @ abre a lista de quem está na conversa (só eles podem ser marcados). */
-export default function Compositor({ membros, euId, aoEnviar, inicial = '', mencoesIniciais = [], placeholder, acima, aoCancelar, foco, canalAnexos, soltos }: {
+ *  O @ abre a lista de quem está na conversa (só eles podem ser marcados). A barra abre os tipos de
+ *  objeto dos sistemas (/t terreno, /pedido...) e, depois do atalho, os objetos que a pessoa pode citar. */
+export default function Compositor({ membros, euId, aoEnviar, inicial = '', mencoesIniciais = [], citacoesIniciais = [], placeholder, acima, aoCancelar, foco, canalAnexos, soltos }: {
   membros: Membro[];
   euId: string;
-  aoEnviar: (texto: string, mencoes: string[], anexos: AnexoNovo[], local?: Local) => Promise<boolean>;
+  aoEnviar: (texto: string, mencoes: string[], anexos: AnexoNovo[], local?: Local, citacoes?: Citacao[]) => Promise<boolean>;
+  citacoesIniciais?: Citacao[];
   /** conversa onde os anexos são guardados; sem ela (editando), não há clipe */
   canalAnexos?: string;
   /** arquivos soltos sobre a conversa (arrastar e soltar), a anexar */
@@ -29,6 +31,8 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
   const [marcadas, setMarcadas] = useState<string[]>(mencoesIniciais);
   const [termo, setTermo] = useState<string | null>(null);
   const [sel, setSel] = useState(0);
+  const [citadas, setCitadas] = useState<Citacao[]>(citacoesIniciais);
+  const barra = useBarra();
   const [enviando, setEnviando] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const entrada = useRef<HTMLInputElement>(null);
@@ -65,7 +69,7 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
   const subindo = arquivos.some((a) => !a.anexo && !a.erro);
   const prontos = arquivos.filter((a) => a.anexo).map((a) => a.anexo!);
 
-  useEffect(() => { setTexto(inicial); setMarcadas(mencoesIniciais); /* eslint-disable-next-line */ }, [inicial]);
+  useEffect(() => { setTexto(inicial); setMarcadas(mencoesIniciais); setCitadas(citacoesIniciais); /* eslint-disable-next-line */ }, [inicial]);
   useEffect(() => { ref.current?.focus(); }, [foco]);
   useEffect(() => {
     const t = ref.current; if (!t) return;
@@ -78,6 +82,22 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
     setTexto(v);
     const m = /(?:^|\s)@([^\s@]{0,30})$/.exec(v.slice(0, caret));
     setTermo(m ? m[1]! : null); setSel(0);
+    barra.ler(m ? null : v.slice(0, caret));
+  }
+
+  /** Troca o pedaço da barra (/t vil) pelo texto escolhido. */
+  function trocarBarra(por: string, aoFim?: () => void) {
+    const t = ref.current!; const caret = t.selectionStart;
+    const antes = texto.slice(0, caret).replace(/\/[a-z0-9]{0,12}(?: [^\n/]{0,40})?$/i, por);
+    setTexto(antes + texto.slice(caret)); setSel(0);
+    aoFim?.();
+    barra.ler(antes);
+    requestAnimationFrame(() => { t.focus(); t.setSelectionRange(antes.length, antes.length); });
+  }
+  function escolherCit(i: number) {
+    const o = barra.itens[i]; if (!o) return;
+    if (o.k === 'tipo') trocarBarra(`/${o.t.atalho} `);
+    else trocarBarra(`${o.c.rotulo} `, () => setCitadas((a) => (a.some((x) => x.rotulo === o.c.rotulo) ? a : [...a, o.c])));
   }
 
   function escolher(p: Membro) {
@@ -106,9 +126,10 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
     if ((!limpo && !prontos.length) || enviando || subindo) return;
     const mencoes = marcadas.filter((id) => { const p = membros.find((m) => m.id === id); return p && limpo.includes(`@${nomeDe(p)}`); });
     setEnviando(true);
-    const ok = await aoEnviar(limpo, mencoes, prontos);
+    const citacoes = citadas.filter((c) => limpo.includes(c.rotulo));
+    const ok = await aoEnviar(limpo, mencoes, prontos, undefined, citacoes);
     setEnviando(false);
-    if (ok) { setTexto(''); setMarcadas([]); arquivos.forEach((a) => a.previa && URL.revokeObjectURL(a.previa)); setArquivos([]); setAviso(null); }
+    if (ok) { setTexto(''); setMarcadas([]); setCitadas([]); barra.ler(null); arquivos.forEach((a) => a.previa && URL.revokeObjectURL(a.previa)); setArquivos([]); setAviso(null); }
   }
 
   function tecla(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -117,6 +138,12 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
       if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => (s - 1 + opcoes.length) % opcoes.length); return; }
       if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); escolher(opcoes[sel]!); return; }
       if (e.key === 'Escape') { e.preventDefault(); setTermo(null); return; }
+    }
+    if (barra.itens.length) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => (s + 1) % barra.itens.length); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => (s - 1 + barra.itens.length) % barra.itens.length); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); escolherCit(sel); return; }
+      if (e.key === 'Escape') { e.preventDefault(); barra.ler(null); return; }
     }
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); enviar(); return; }
     if (e.key === 'Escape' && aoCancelar) { e.preventDefault(); aoCancelar(); }
@@ -131,6 +158,19 @@ export default function Compositor({ membros, euId, aoEnviar, inicial = '', menc
             <button key={p.id} role="option" aria-selected={i === sel} className={`opcao-mencao${i === sel ? ' sel' : ''}`}
               onMouseDown={(e) => { e.preventDefault(); escolher(p); }}>
               <Avatar nome={nomeDe(p)} foto={p.foto_url} tam={28} /> <span>{nomeDe(p)}</span> <span className="suave pequeno">{p.email}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {!opcoes.length && barra.itens.length > 0 && (
+        <div className="lista-mencao" role="listbox" aria-label="Citar">
+          {barra.itens.map((o, i) => (
+            <button key={o.k === 'tipo' ? `${o.t.sistema}.${o.t.tipo}` : `${o.c.sistema}.${o.c.tipo}.${o.c.id}`} role="option" aria-selected={i === sel}
+              className={`opcao-mencao${i === sel ? ' sel' : ''}`} onMouseDown={(e) => { e.preventDefault(); escolherCit(i); }}>
+              <span className="opcao-icone"><Icone nome={iconeOuDocumento(o.k === 'tipo' ? o.t.icone : o.icone)} tam={20} /></span>
+              {o.k === 'tipo'
+                ? <><span>/{o.t.atalho}</span> <span className="suave pequeno">{o.t.nome} · {o.t.sistema_nome}</span></>
+                : <><span>{o.c.rotulo}</span> {o.c.nome && <span className="suave pequeno">{o.c.nome}</span>}</>}
             </button>
           ))}
         </div>
@@ -253,4 +293,41 @@ function useGravador() {
   }
 
   return { estado, segundos, limite, comecar, parar, cancelar: () => { encerrar(); } };
+}
+
+type ItemBarra = { k: 'tipo'; t: TipoCitavel } | { k: 'objeto'; c: Citacao; icone: string | null };
+
+/** Citação pela barra: lê o fim do texto (até o cursor) e devolve os tipos (/pe → /pedido) ou, depois
+ *  do atalho e de um espaço, os objetos que a pessoa pode citar daquele tipo. */
+function useBarra() {
+  const [tipos, setTipos] = useState<TipoCitavel[] | null>(null);
+  const [itens, setItens] = useState<ItemBarra[]>([]);
+  const pedido = useRef(0);
+  const carregou = useRef(false);
+
+  async function ler(antes: string | null) {
+    const n = ++pedido.current;
+    const m = antes === null ? null : /(?:^|\s)\/([a-z0-9]{0,12})(?: ([^\n/]{0,40}))?$/i.exec(antes);
+    if (!m) { setItens([]); return; }
+    let ts = tipos;
+    if (!ts) {
+      if (carregou.current) return;
+      carregou.current = true;
+      const { data } = await chatDb().rpc('tipos_citaveis');
+      ts = (data ?? []) as TipoCitavel[]; setTipos(ts);
+      if (n !== pedido.current) return;
+    }
+    const atalho = m[1]!.toLowerCase();
+    if (m[2] === undefined) {
+      setItens(ts.filter((t) => t.atalho.startsWith(atalho)).slice(0, 8).map((t) => ({ k: 'tipo', t })));
+      return;
+    }
+    const t = ts.find((x) => x.atalho === atalho);
+    if (!t) { setItens([]); return; }
+    const { data } = await chatDb().rpc('buscar_citaveis', { p_sistema: t.sistema, p_tipo: t.tipo, p_termo: m[2], p_limite: 8 });
+    if (n !== pedido.current) return;
+    setItens(((data ?? []) as { sistema: string; tipo: string; id: string; nome: string | null; rotulo: string }[])
+      .map((o) => ({ k: 'objeto', c: { sistema: o.sistema, tipo: o.tipo, id: o.id, rotulo: o.rotulo, nome: o.nome }, icone: t.icone })));
+  }
+  return { itens, ler };
 }

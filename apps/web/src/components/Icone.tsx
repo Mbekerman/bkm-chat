@@ -38,10 +38,15 @@ const CAMINHOS = {
   silencio: 'M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zM18 11c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7c-.5.1-1 .3-1.4.5L18 14.1V11zM3.4 2.6 2 4l4.3 4.3A7 7 0 0 0 6 11v5l-2 2v1h13.2l2.8 2.8 1.4-1.4L3.4 2.6zM8 17v-6c0-.3 0-.6.1-.9l6.9 6.9H8z',
   seguir: 'M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5L12 21.4z',
   atualizar: 'M17.6 6.4A8 8 0 1 0 19.7 14h-2.1a6 6 0 1 1-1.4-6.2L13 11h7V4l-2.4 2.4z',
+  terreno: 'M3 5.5 9 3l6 2.5L21 3v15.5L15 21l-6-2.5L3 21V5.5zm6-.3v11.2l6 2.5V7.6L9 5.2z',
+  predio: 'M4 21V3h10v4h6v14H4zm2-2h2v-2H6v2zm0-4h2v-2H6v2zm0-4h2V9H6v2zm0-4h2V5H6v2zm4 12h2v-2h-2v2zm0-4h2v-2h-2v2zm0-4h2V9h-2v2zm0-4h2V5h-2v2zm4 12h4V9h-4v2h2v2h-2v2h2v2h-2v2z',
+  grafico: 'M4 20V4h2v14h14v2H4zm4-4v-5h3v5H8zm5 0V7h3v9h-3zm5 0v-7h3v7h-3z',
   voltar: 'M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2z',
 } as const;
 
 export type NomeIcone = keyof typeof CAMINHOS;
+/** Ícone vindo de fora (tipo de objeto de um sistema): o do nome, se existir, senão documento. */
+export const iconeOuDocumento = (n: string | null | undefined): NomeIcone => (n && n in CAMINHOS ? n as NomeIcone : 'documento');
 
 export default function Icone({ nome, tam = 24 }: { nome: NomeIcone; tam?: number }) {
   return (

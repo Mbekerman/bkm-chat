@@ -31,6 +31,7 @@ Para sair, clique na sua foto no canto de baixo à esquerda e em **Sair**.
 - **Enter** envia; **Shift + Enter** pula a linha.
 - **@** abre a lista de quem está na conversa; escolha com as setas e Enter. Só quem está na conversa pode ser marcado.
 - Links ficam clicáveis.
+- **/** cita um item de outro sistema da BKM (terreno, estudo, pedido de compra...): digite **/** e escolha o tipo (por exemplo **/t** para terreno), depois o código ou parte do nome, e escolha na lista. A mensagem mostra o item como um botão com o código e um nome curto; o clique abre o item no sistema dele, que confere se você tem acesso. Só aparecem na lista os itens que você vê no sistema. Todos da conversa veem o código e o nome curto, nunca valores nem outros detalhes.
 
 ### Fotos e arquivos
 
