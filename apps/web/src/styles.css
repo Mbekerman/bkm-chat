@@ -486,3 +486,11 @@ html[data-tema="escuro"] .logo-grande, html[data-tema="escuro"] .logo { filter: 
 .aviso-local { background: #ffdf99; color: #3a2a00; border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 18px; margin-top: 8px; }
 html[data-tema="escuro"] .local-aproximada { color: #ffb95c; }
 html[data-tema="escuro"] .aviso-local { background: #5c4300; color: #ffdf99; }
+
+/* Citação de objeto de outro sistema (Terreno A123, Pedido de compra 4521): chip tonal que abre no sistema dono */
+.citacao-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px 0 6px; border-radius: 8px; background: var(--m-sc-high); color: var(--m-primary); font-weight: 500; text-decoration: none; line-height: 22px; vertical-align: baseline; white-space: nowrap; }
+.citacao-chip svg { flex: none; }
+a.citacao-chip:hover { text-decoration: underline; }
+.linha-msg.minha .citacao-chip { background: rgba(255,255,255,.55); color: #0842a0; }
+.opcao-icone { width: 28px; height: 28px; display: inline-grid; place-items: center; color: var(--m-on-var); flex: none; }
+html[data-tema="escuro"] .citacao-chip, html[data-tema="escuro"] .linha-msg.minha .citacao-chip { background: rgba(255,255,255,.08); color: #a8c7fa; }

@@ -63,7 +63,14 @@ export interface Mensagem {
   encaminhada: boolean;
   ultima_resposta_em: string | null;
   mencoes: string[];
+  /** objetos de outros sistemas citados (terreno, pedido...): só código e nome público */
+  citacoes: Citacao[];
 }
+
+/** Citação de um objeto de outro sistema. rotulo é o texto escrito na mensagem ("Terreno A123"). */
+export interface Citacao { sistema: string; tipo: string; id: string; rotulo: string; nome?: string | null; url?: string | null; icone?: string | null; ativo?: boolean }
+/** Tipo de objeto que se cita com /atalho. */
+export interface TipoCitavel { sistema: string; tipo: string; nome: string; icone: string | null; atalho: string; sistema_nome: string }
 
 export interface PessoaChat { id: string; nome: string | null; email: string; foto_url: string | null }
 export interface Membro extends PessoaChat { papel: 'admin' | 'membro' }
@@ -115,7 +122,7 @@ export function useConversas(): ConversasVivas {
   return v;
 }
 
-const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas,favorita,anexos,local,encaminhada';
+const CAMPOS = 'id,canal_id,autor_id,autor_nome,autor_email,autor_foto,texto,resposta_a,fio_id,criado_em,editado_em,apagado_em,respostas,ultima_resposta_em,mencoes,respostas_nao_lidas,favorita,anexos,local,encaminhada,citacoes';
 const PAGINA = 60;
 
 /** Mensagens de uma conversa (ou de um fio), ao vivo. */

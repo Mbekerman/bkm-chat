@@ -74,6 +74,25 @@ Migration `20261202000200_chat.sql`. Toda escrita passa por funções `security 
 
 Quem usa precisa estar ativo e habilitado no chat (`pessoas.habilitacoes`). Mensagens, membros e canais vão para a publicação do Realtime, que respeita a RLS. O canal de sistema ainda é criado só pelo banco; a ligação com o Terrenos (chave por sistema e lista de quem vê) entra na fase 2.
 
+## Chat central para os sistemas (#24)
+
+Migration `20261208000100_sistemas.sql`, testes em `11_sistemas.sql`. Desenho em `docs/adr/0002-chat-central-para-sistemas.md`.
+
+| Peça | O quê |
+| --- | --- |
+| `objeto_tipos` | Tipo de objeto de cada sistema: nome, ícone, `atalho` (único entre os ativos), `tem_canal`, `citavel`. Vêm cadastrados os do Terrenos (/t terreno, /m estudo de massa, /v viabilidade) |
+| `objetos` | Objeto: `codigo` e `nome` (nome público curto), `url` (https), `pai_tipo`/`pai_id` (dois níveis), `restrito` (só quem vê cita), `ativo` |
+| `objeto_leitores` | Quem vê (e-mail) e `admin`; a pessoa entra quando estiver habilitada no chat |
+| `chaves` | Chave de cada sistema, só o resumo sha256; `chat.criar_chave(sistema, nome)` devolve a chave uma vez; `chat.revogar_chave(id)` (só administrador do cadastro) |
+| `chat._sistema()` | Lê `x-chat-chave` de `request.headers`, devolve o sistema ou recusa |
+| `chat.api_tipo(...)` e `chat.api_objeto(...)` | A API dos sistemas (papel `anon` ou `authenticated`, sempre com a chave). `api_objeto` com listas nulas não mexe em quem vê; muda o nome da conversa; inativo arquiva a conversa e os subcanais, ativo desarquiva |
+| `chat._sincronizar` | Acerta a conversa com a lista: entra quem vê (`origem = 'sistema'`, fora da barra), sai quem entrou pelo sistema e não vê mais, papel pela marca `admin`; quem foi convidado fica |
+| `chat.canal_do_objeto(sistema, tipo, id, criar)` | Para quem vê: a conversa do objeto, ou nula; com `criar`, cria (a do objeto de baixo como subcanal da do de cima) |
+| `citacoes` | Objetos citados por mensagem, com o `rotulo` escrito ("Terreno A123"). `chat._citar` confere `chat._pode_citar`; `enviar` e `editar` ganham `p_citacoes` (`[{sistema, tipo, id}]`); `encaminhar` leva as citações; `v_mensagens.citacoes` (por `chat.citacoes_da`) traz rótulo, nome público, endereço e ícone atuais |
+| `chat.tipos_citaveis()` e `chat.buscar_citaveis(sistema, tipo, termo, limite)` | A lista do / no compositor |
+
+Subcanal criado à mão não tem mais objeto (antes copiava o do canal de cima); o índice `canais_objeto` vale para canal e subcanal.
+
 ## Testes
 
 `bash supabase/tests/run.sh` sobe um Postgres 16 temporário, cria o mínimo do Supabase (`supabase/tests/base_supabase.sql`: papéis, `auth.users`, `auth.uid()`), aplica as migrations e roda `supabase/tests/[0-9]*.sql`. Precisa rodar como usuário sem privilégio de root (o CI usa `sudo -u postgres`).

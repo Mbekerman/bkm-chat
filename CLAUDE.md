@@ -34,7 +34,7 @@ Toda mudança no banco é migration nova em `supabase/migrations/` com teste em 
 - Canal do terreno e subcanais (estudo de massa, viabilidade...) **nascem na primeira mensagem**, ou quando um usuário os cria no chat. Nunca vazios.
 - O canal do terreno só aparece na barra lateral de quem escreveu, foi marcado, é o responsável do terreno ou clicou em Seguir. Os demais chegam pela ficha ou pela busca.
 - Quem vê o terreno no Terrenos entra no canal dele (o Terrenos manda a lista). Leitura e Básico **leem e escrevem**.
-- Admin do canal do terreno: o **gestor do responsável atual** do terreno e o diretor. O admin pode chamar para a conversa quem não vê o terreno: a pessoa entra **só no chat**, sem ganhar acesso ao Terrenos. Quem é chamado entra no canal e em todos os subcanais dele.
+- Admin do canal do terreno: o **gestor do responsável atual** do terreno e o diretor (regra do Terrenos, que manda a lista de administradores; o chat só aplica, 8/dez/2026). O admin pode chamar para a conversa quem não vê o terreno: a pessoa entra **só no chat**, sem ganhar acesso ao Terrenos. Quem é chamado entra no canal e em todos os subcanais dele.
 - Canais podem ser **arquivados**.
 - Conversa individual: só quem está nela lê. Acesso da diretoria só por pedido formal, registrado, nunca por tela do sistema.
 - **Cadastro central de pessoas**: página com todos os e-mails @bkm.com.br e em quais sistemas cada um está habilitado (Chat, Terrenos, ERP...). Mora no projeto do chat, em esquema separado, com a lista lida do Google Workspace (Directory API, só leitura, autorizada uma vez por um administrador do Workspace).
@@ -43,6 +43,7 @@ Toda mudança no banco é migration nova em `supabase/migrations/` com teste em 
 - Banco de teste separado do de produção desde o início.
 - Nome "BKM Chat" e repositório `Mbekerman/bkm-chat`, provisórios.
 - Threads estilo Slack: em aberto (proposta: resposta em painel lateral no MVP; lista "Threads que sigo" na fase 3).
+- **Chat central** (8/dez/2026, `docs/adr/0002-chat-central-para-sistemas.md`): todo sistema (Terrenos, ERP, CRM, MCP) usa a mesma API com chave própria; tipos de objeto e citações são dados do sistema dono; a citação mostra só código e nome público curto.
 
 ## Regras de arquitetura (não quebrar)
 

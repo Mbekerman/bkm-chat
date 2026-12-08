@@ -166,7 +166,7 @@ end $$;
 select pg_temp.erro(format($$select chat.definir_papel(%L, pessoas.eu(), 'membro')$$, (select v from ids where k = 'geral')), '22023');
 
 -- 10. Canal de sistema: só aparece na barra depois de escrever, ser marcado ou seguir; o subcanal é
---     do mesmo sistema e objeto.
+--     do mesmo sistema; criado à mão, fica sem objeto próprio (8/dez/2026: o objeto de baixo vem pela API).
 select pg_temp.admin();
 insert into chat.canais (id, tipo, nome, sistema, objeto_tipo, objeto_id)
   values ('00000000-0000-0000-0000-0000000000a1', 'sistema', 'A123 Vila Jacuí', 'terrenos', 'terreno', 'A123');
@@ -176,7 +176,9 @@ insert into chat.membros (canal_id, pessoa_id, papel, origem, na_barra)
 select pg_temp.como('00000000-0000-0000-0000-000000000004');
 insert into ids select 'massa', chat.criar_subcanal('00000000-0000-0000-0000-0000000000a1', 'Estudo de massa');
 do $$ begin
-  if (select objeto_id from chat.canais where id = (select v::uuid from ids where k = 'massa')) <> 'A123' then raise exception 'sub sem objeto'; end if;
+  if (select sistema is distinct from 'terrenos' or objeto_id is not null from chat.canais where id = (select v::uuid from ids where k = 'massa')) then
+    raise exception 'subcanal à mão: sistema do canal, sem objeto';
+  end if;
   if (select na_barra from chat.minhas_conversas() where id = '00000000-0000-0000-0000-0000000000a1') then raise exception 'na barra antes'; end if;
 end $$;
 select chat.enviar((select v::uuid from ids where k = 'massa'), '@Bruna olha o estudo', array[pg_temp.p('bruna@bkm.com.br')]);

@@ -10,7 +10,7 @@
 - O @ só grava menção de quem está na conversa; convite só para quem está habilitado no chat.
 - Conversa individual: só quem está nela lê, sem tela de acesso para a diretoria; ninguém entra depois (não recebe convidado).
 - Lista do Google Workspace (`services/diretorio`): a conta de serviço `chat-diretorio@bkm-terrenos.iam.gserviceaccount.com` tem delegação no domínio só com o escopo `admin.directory.user.readonly` (ler usuários; não altera nada no Google, não lê e-mail nem Drive), autorizada por um superadministrador no Admin do Google, e age em nome de `DIRETORIO_ADMIN`. Sem chave: assina pela IAM Credentials (`roles/iam.serviceAccountTokenCreator` só sobre ela mesma). O serviço é público na rede (a organização recusa `allUsers`, então `--no-invoker-iam-check`), mas só responde a quem manda o token do Supabase de um administrador do cadastro, conferido no banco antes de ler o Google, e grava com o login dessa pessoa (`pessoas.sincronizar_diretorio`, que também só aceita administrador). A foto vira `data:` URL; o banco só aceita `https://` ou imagem em base64. Retirar o acesso: apagar a linha da delegação no Admin do Google.
-- Cada sistema ligado terá a própria chave de API, guardada só como hash; nunca no repositório.
+- Cada sistema ligado tem a própria chave de API, guardada só como hash; nunca no repositório (ver "Chat central" abaixo).
 
 ## Câmera e localização (#16)
 
@@ -23,3 +23,11 @@ Com `GOOGLE_MAPS_KEY` no serviço, o cartão da localização pede a imagem ao M
 ## Encaminhar (#21)
 
 `chat.encaminhar` é `security definer` e confere, para cada mensagem, que quem encaminha está na conversa de origem (e que ela não foi apagada) e, para cada destino, que está na conversa e que ela não está arquivada; o canal em que só o administrador escreve continua barrado pelo trigger `t_so_admin_envia`. O anexo encaminhado não é copiado no Storage: a nova linha em `chat.anexos` aponta para o mesmo arquivo, e `chat.pode_ler_anexo` passa a liberar o arquivo para quem está em qualquer conversa onde ele aparece. Ou seja, encaminhar um arquivo dá acesso a ele aos membros do destino, como esperado; apagar a mensagem original não tira o acesso de quem recebeu a cópia. O autor original fica guardado (`autor_original_id`), mas a vista só expõe se é encaminhada, não de quem veio.
+
+## Chat central para os sistemas (#24)
+
+- O papel `anon` passou a ter `usage` no esquema `chat`, só para chamar `chat.api_tipo` e `chat.api_objeto`. As duas começam por `chat._sistema()`, que recusa sem a chave do sistema no cabeçalho `x-chat-chave`. O teste `11_sistemas.sql` confere que o `anon` não executa nenhuma outra função nem lê nenhuma tabela ou vista do `chat`.
+- A chave tem 72 caracteres aleatórios (dois UUID v4 e um prefixo), aparece só uma vez ao ser criada e fica guardada só como resumo sha256; só o administrador do cadastro cria e revoga. Cada sistema só mexe nos próprios tipos e objetos. A chave do sistema vai no servidor dele (Vault no Supabase), nunca no navegador nem no repositório.
+- Quem vê o objeto é o sistema dono que diz; o chat confia na lista. Quem o administrador chama só no chat não ganha nada no sistema.
+- A citação mostra a todos da conversa o código e o nome público que o sistema mandou (por isso o nome deve ser neutro, decisão do Moises de 8/dez/2026). Cita só quem vê o objeto (`chat._pode_citar`), salvo objeto marcado como aberto. O endereço do chip leva ao sistema dono, que confere o acesso. Encaminhar leva a citação junto.
+- `chat.canal_do_objeto` só abre ou cria a conversa para quem está na lista do objeto (do de cima, no subcanal).
